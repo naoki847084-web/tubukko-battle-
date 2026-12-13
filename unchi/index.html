@@ -39,6 +39,16 @@ button:focus-visible{outline:3px solid #3b2412;outline-offset:3px}
 .note{font-size:13px;opacity:.75;margin:12px 0 0}
 .note a{color:inherit}
 .hide{display:none!important}
+button.sec{background:#fff;box-shadow:0 4px 0 #b9a98a}
+.opbar{display:flex;justify-content:space-between;gap:8px;padding:4px 10px;background:#2f6327;color:#fff;font-size:13px;font-weight:800}
+.opbar b{color:#ffe14d}
+.url{display:flex;gap:8px;margin:12px 0}
+.url input{flex:1;font:14px monospace;padding:10px;border-radius:10px;border:2px solid #c9b99a;background:#fff;color:var(--ink)}
+.url button{width:auto;margin:0;min-height:44px;padding:0 14px;font-size:15px}
+.status{font-weight:800;color:#8a5426}
+#count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 72px "Dela Gothic One",sans-serif;color:#fff;text-shadow:0 5px 0 #3b2412;pointer-events:none}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#3b2412;color:#fff;font-weight:800;padding:6px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;font-size:14px}
+#toast.on{opacity:1}
 </style>
 </head>
 <body>
@@ -48,6 +58,7 @@ button:focus-visible{outline:3px solid #3b2412;outline-offset:3px}
     <div class="meter"><small>のこってる うんち</small><div class="pips" id="pips"></div></div>
     <div style="text-align:end"><small>じかん</small><span class="v" id="time">0</span></div>
   </div>
+  <div class="opbar hide" id="opbar"><span>あいて</span><span>スコア <b id="opS">0</b></span><span>のこり💩 <b id="opP">0</b></span><span id="opSt">プレイ中</span></div>
   <div id="stage">
     <canvas id="cv"></canvas>
     <div class="ov" id="title">
@@ -59,14 +70,24 @@ button:focus-visible{outline:3px solid #3b2412;outline-offset:3px}
           <li>散歩中の<b>おじいちゃん</b>が通るとき、うんちが<b>5こ以上</b>のこっていると見つかって怒られます。</li>
           <li>怒られたら終わり。どこまでがんばれるかな？</li>
         </ol>
-        <button id="start">スタート</button>
-        <p class="note" id="bestT"></p>
+        <div id="tStart">
+          <button id="start">ひとりで遊ぶ</button>
+          <button class="sec" id="hostB">友だちと対戦する</button>
+          <p class="note">対戦：うんちを5こ拾うごとに、あいての公園に「おじゃまうんち」を送れます。先におじいちゃんに怒られた方の負け！</p>
+          <p class="note" id="bestT"></p>
+        </div>
+        <div id="tWait" class="hide">
+          <p style="margin:0">このURLを相手に送ってください。</p>
+          <div class="url"><input id="urlI" readonly aria-label="招待URL"><button id="copyB">コピー</button></div>
+          <p class="status" id="stat" aria-live="polite">準備中…</p>
+          <button class="sec" id="cancelB">やめる</button>
+        </div>
       </div>
     </div>
     <div class="ov hide" id="over">
       <div class="card">
-        <h2>こらーっ！</h2>
-        <p class="say">「ちゃんと拾わんか！」</p>
+        <h2 id="oT">こらーっ！</h2>
+        <p class="say" id="oS">「ちゃんと拾わんか！」</p>
         <div class="res">
           <div>拾った<b id="rPick">0</b></div>
           <div>じかん<b id="rTime">0</b></div>
@@ -74,11 +95,15 @@ button:focus-visible{outline:3px solid #3b2412;outline-offset:3px}
         </div>
         <p id="rBest" class="say"></p>
         <button id="again">もう一回</button>
+        <button class="sec" id="homeB">タイトルへ</button>
         <p class="note"><a href="../">つぶっこバトルで遊ぶ</a></p>
       </div>
     </div>
+    <div id="count" class="hide"></div>
+    <div id="toast"></div>
   </div>
 </div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
 const LIMIT=5;          // この数以上でおじいちゃんに見つかるとアウト
@@ -89,6 +114,10 @@ if(!ctx.roundRect)ctx.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.m
 const $=id=>document.getElementById(id);
 let W=0,H=0,DPR=1,deco=[];
 let state='title',last=0;
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+let R=Math.random;
+const qs=new URLSearchParams(location.search);
+let mode='solo',peer=null,conn=null,isHost=false,stTimer=null,op={s:0,p:0,out:false},wantAgain={me:false,op:false},result=null;
 let dogs,poops,fx,grandpa,t,score,picked,nextDogAt,dogPlan,gpTimer,warn,paused=false;
 const DOG_COLORS=[['#d9a066','#a86b32'],['#f4f0e6','#c9b99a'],['#3d3229','#1f1914'],['#c7783a','#8d4f1f'],['#9a9a9a','#666']];
 
@@ -126,20 +155,20 @@ const fieldTop=()=>70, fieldBot=()=>H-100;
 // ---------- 犬 ----------
 function newDog(){
   const c=DOG_COLORS[dogs.length%DOG_COLORS.length];
-  const fromLeft=Math.random()<.5;
-  const d={x:fromLeft?-30:W+30,y:fieldTop()+Math.random()*(fieldBot()-fieldTop()),dir:fromLeft?1:-1,
-    sp:45+Math.random()*30,state:'walk',timer:0,phase:Math.random()*6,col:c,bark:0,poopIn:2+Math.random()*3};
+  const fromLeft=R()<.5;
+  const d={x:fromLeft?-30:W+30,y:fieldTop()+R()*(fieldBot()-fieldTop()),dir:fromLeft?1:-1,
+    sp:45+R()*30,state:'walk',timer:0,phase:R()*6,col:c,bark:0,poopIn:2+R()*3};
   pickTarget(d);dogs.push(d);
 }
 function pickTarget(d){
-  d.tx=30+Math.random()*(W-60);d.ty=fieldTop()+Math.random()*(fieldBot()-fieldTop());
+  d.tx=30+R()*(W-60);d.ty=fieldTop()+R()*(fieldBot()-fieldTop());
 }
-function poopInterval(){return Math.max(2.8,7.5-t/25)*(0.6+Math.random()*0.8)}
+function poopInterval(){return Math.max(2.8,7.5-t/25)*(0.6+R()*0.8)}
 function updDog(d,dt){
   d.phase+=dt*10;d.bark=Math.max(0,d.bark-dt);
   if(d.state==='walk'){
     const dx=d.tx-d.x,dy=d.ty-d.y,dist=Math.hypot(dx,dy);
-    if(dist<4){d.state='idle';d.timer=.4+Math.random()*1.2;}
+    if(dist<4){d.state='idle';d.timer=.4+R()*1.2;}
     else{const s=d.sp*(1+t/240);d.x+=dx/dist*s*dt;d.y+=dy/dist*s*dt;if(Math.abs(dx)>2)d.dir=dx>0?1:-1;}
     d.poopIn-=dt;
     if(d.poopIn<=0&&d.x>20&&d.x<W-20){d.state='squat';d.timer=.9;}
@@ -158,7 +187,7 @@ function updDog(d,dt){
 
 // ---------- おじいちゃん ----------
 function callGrandpa(emergency){
-  const fromLeft=Math.random()<.5;
+  const fromLeft=R()<.5;
   grandpa={x:fromLeft?-50:W+50,dir:fromLeft?1:-1,phase:0,notice:0,angry:false,emergency,sp:W/(emergency?5:7)};
   warn=0;
 }
@@ -184,7 +213,7 @@ function updGrandpa(dt){
   if((g.dir>0&&g.x>W+60)||(g.dir<0&&g.x<-60)){
     score+=30;addFx(W/2,H/2-40,'セーフ！ +30','#fff',1.4,28);
     beep(660,.12,'sine',.12);setTimeout(()=>beep(990,.18,'sine',.12),110);
-    grandpa=null;gpTimer=Math.max(9,17-t/20)+Math.random()*6;warn=0;
+    grandpa=null;gpTimer=Math.max(9,17-t/20)+R()*6;warn=0;
   }
 }
 
@@ -205,6 +234,7 @@ cv.addEventListener('pointerdown',e=>{
     score+=pts;addFx(best.x,best.y-20,txt,best.age<1.5?'#ffe14d':'#fff');
     for(let i=0;i<6;i++)fx.push({spark:true,x:best.x,y:best.y-6,vx:(Math.random()-.5)*160,vy:-Math.random()*160,life:.5,max:.5});
     beep(520+Math.min(picked,20)*15,.09,'sine',.14,900);
+    if(mode==='net'&&picked%5===0){net({t:'g'});toast('あいてに おじゃまうんち を送った！');}
     if(navigator.vibrate)navigator.vibrate(15);
     return;
   }
@@ -216,25 +246,117 @@ function reset(){
   dogs=[];poops=[];fx=[];grandpa=null;t=0;score=0;picked=0;warn=0;
   dogPlan=[0,12,35,65,100,150];nextDogAt=0;gpTimer=14;
 }
-function start(){
-  reset();state='play';
+function start(seed,startAt){
+  R=rng(seed||Math.floor(Math.random()*1e9)+1);
+  reset();state='count';result=null;op={s:0,p:0,out:false};wantAgain={me:false,op:false};
   $('title').classList.add('hide');$('over').classList.add('hide');
-  beep(660,.1);last=performance.now();
+  $('opbar').classList.toggle('hide',mode!=='net');opHud();
+  $('again').disabled=false;$('again').textContent='もう一回';
+  resize();
+  const cd=$('count');cd.classList.remove('hide');
+  const tick=()=>{const left=Math.ceil((startAt-Date.now())/1000);
+    if(left>0){cd.textContent=left;setTimeout(tick,100);}
+    else{cd.textContent='スタート！';setTimeout(()=>cd.classList.add('hide'),600);state='play';beep(660,.1);last=performance.now();}};
+  if(startAt)tick();else{cd.classList.add('hide');state='play';beep(660,.1);last=performance.now();}
+  clearInterval(stTimer);
+  if(mode==='net')stTimer=setInterval(()=>net({t:'st',s:score,p:poops.length}),300);
+}
+function dropGift(){
+  if(state!=='play')return;
+  const x=30+Math.random()*(W-60),y=fieldTop()+Math.random()*(fieldBot()-fieldTop());
+  poops.push({x,y,age:0,gift:true});
+  addFx(x,y-30,'おじゃま！','#ff9ec0',1.1,20);
+  toast('あいてから おじゃまうんち が届いた！');beep(250,.2,'triangle',.1,500);
+}
+function opHud(){
+  $('opS').textContent=op.s;$('opP').textContent=op.p;
+  $('opSt').textContent=op.out?'怒られた！':'プレイ中';
+}
+function netWin(){
+  // あいてが先に怒られた
+  if(state!=='play')return;
+  state='over';clearInterval(stTimer);
+  const sec=Math.floor(t);score+=sec;
+  net({t:'st',s:score,p:poops.length});
+  showResult('win');
+}
+function showResult(kind){
+  result=kind;
+  const sec=Math.floor(t);
+  $('rPick').textContent=picked;$('rTime').textContent=sec+'秒';$('rScore').textContent=score;
+  if(kind==='win'){$('oT').textContent='かち！';$('oT').style.color='#3f8f3a';$('oS').textContent='あいてが先におじいちゃんに怒られました。';}
+  else if(kind==='lose'){$('oT').textContent='まけ…';$('oT').style.color='';$('oS').textContent='「こらーっ！ちゃんと拾わんか！」';}
+  else{$('oT').textContent='こらーっ！';$('oT').style.color='';$('oS').textContent='「ちゃんと拾わんか！」';}
+  const best=+(localStorage.getItem('unchi_best')||0);
+  if(mode==='solo'){
+    if(score>best){localStorage.setItem('unchi_best',score);$('rBest').textContent='🎉 自己ベスト更新！';}
+    else $('rBest').textContent='自己ベスト：'+best;
+  }else $('rBest').textContent='あいてのスコア：'+op.s;
+  $('over').classList.remove('hide');
 }
 function gameOver(){
-  state='over';grandpa.angry=true;
+  state='over';grandpa.angry=true;clearInterval(stTimer);
   beep(300,.5,'sawtooth',.15,120);
   if(navigator.vibrate)navigator.vibrate([80,60,160]);
-  const sec=Math.floor(t),total=score+sec;
-  score=total;
-  const best=+(localStorage.getItem('unchi_best')||0);
-  $('rPick').textContent=picked;$('rTime').textContent=sec+'秒';$('rScore').textContent=total;
-  if(total>best){localStorage.setItem('unchi_best',total);$('rBest').textContent='🎉 自己ベスト更新！';}
-  else $('rBest').textContent='自己ベスト：'+best;
-  setTimeout(()=>{if(state==='over')$('over').classList.remove('hide');},1500);
+  score+=Math.floor(t);
+  let kind='solo';
+  if(mode==='net'){kind=op.out?'win':'lose';net({t:'out',s:score});}
+  setTimeout(()=>{if(state==='over')showResult(kind);},1500);
 }
-$('start').onclick=start;$('again').onclick=start;
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;last=performance.now();});
+
+// ---------- 通信（PeerJS、つぶっこバトルと同じ招待URL方式） ----------
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1400);}
+function peerOpts(){const ps=qs.get('ps');if(!ps)return{};const[h,p]=ps.split(':');return{host:h,port:+p||9000,path:'/',secure:false}}
+function net(m){if(mode==='net'&&conn&&conn.open)conn.send(m)}
+function startNet(){const seed=Math.floor(Math.random()*1e9)+1;net({t:'start',seed});start(seed,Date.now()+3000);}
+function onData(m){
+  if(m.t==='hello'&&isHost)startNet();
+  else if(m.t==='start')start(m.seed,Date.now()+3000);
+  else if(m.t==='st'){op.s=m.s;op.p=m.p;opHud();}
+  else if(m.t==='g')dropGift();
+  else if(m.t==='out'){op.out=true;op.s=m.s;opHud();if(state==='play')netWin();else if(result)showResult(result);}
+  else if(m.t==='again'){wantAgain.op=true;if(isHost&&wantAgain.me)startNet();else toast('あいてが「もう一回」を押しました');}
+}
+function setupConn(c){
+  conn=c;
+  c.on('open',()=>{$('stat').textContent='つながりました！';if(!isHost)c.send({t:'hello'});});
+  c.on('data',onData);
+  c.on('close',()=>{if(mode==='net'){toast('あいてとの接続が切れました');$('opSt').textContent='切断';}});
+}
+function showWait(){$('tStart').classList.add('hide');$('tWait').classList.remove('hide');}
+function host(){
+  mode='net';isHost=true;showWait();$('stat').textContent='準備中…';
+  peer=new Peer(peerOpts());
+  peer.on('open',id=>{$('urlI').value=location.origin+location.pathname+location.search+'#'+id;$('stat').textContent='相手を待っています…';});
+  peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}setupConn(c);});
+  peer.on('error',e=>{$('stat').textContent='接続エラー: '+e.type;});
+}
+function join(id){
+  mode='net';isHost=false;showWait();
+  $('urlI').value=location.href;$('stat').textContent='相手につないでいます…';
+  peer=new Peer(peerOpts());
+  peer.on('open',()=>setupConn(peer.connect(id,{reliable:true})));
+  peer.on('error',e=>{$('stat').textContent=e.type==='peer-unavailable'?'招待URLが見つかりません。相手にもう一度URLを作ってもらってください。':'接続エラー: '+e.type;});
+}
+function home(){
+  state='title';clearInterval(stTimer);try{peer&&peer.destroy();}catch(e){}peer=conn=null;mode='solo';
+  history.replaceState(null,'',location.pathname+location.search);
+  reset();newDog();
+  $('opbar').classList.add('hide');$('over').classList.add('hide');$('count').classList.add('hide');
+  $('tStart').classList.remove('hide');$('tWait').classList.add('hide');$('title').classList.remove('hide');
+  const b=+(localStorage.getItem('unchi_best')||0);$('bestT').textContent=b?'自己ベスト：'+b:'';
+  demo();
+}
+$('start').onclick=()=>{mode='solo';start();};
+$('hostB').onclick=()=>{if(typeof Peer==='undefined'){toast('通信ライブラリを読み込めませんでした');return;}host();};
+$('cancelB').onclick=home;$('homeB').onclick=home;
+$('copyB').onclick=async()=>{try{await navigator.clipboard.writeText($('urlI').value);$('copyB').textContent='コピー済み';}catch(e){$('urlI').select();}};
+$('again').onclick=()=>{
+  if(mode!=='net'){start();return;}
+  wantAgain.me=true;net({t:'again'});
+  if(isHost&&wantAgain.op)startNet();else{$('again').disabled=true;$('again').textContent='あいてを待っています…';}
+};
+document.addEventListener('visibilitychange',()=>{if(mode!=='net')paused=document.hidden;last=performance.now();});
 
 function update(dt){
   t+=dt;
@@ -408,7 +530,10 @@ reset();
 // タイトル画面の背景で犬を1匹歩かせる
 newDog();
 const b=+(localStorage.getItem('unchi_best')||0);if(b)$('bestT').textContent='自己ベスト：'+b;
-const demo=()=>{if(state==='title'){for(const d of dogs){d.poopIn=99;updDog(d,1/60);}setTimeout(demo,16);}};demo();
+function demo(){if(state==='title'){for(const d of dogs){d.poopIn=99;updDog(d,1/60);}setTimeout(demo,16);}}demo();
+const hsh=location.hash.slice(1);
+if(hsh&&typeof Peer!=='undefined')join(hsh);
+window.__t={get poops(){return poops},get state(){return state},get op(){return op},get grandpa(){return grandpa}};
 requestAnimationFrame(frame);
 })();
 </script>
