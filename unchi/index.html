@@ -77,6 +77,9 @@ h3{margin:0 0 8px;font-size:20px}
 .cmp .me{color:#d94a6a}.cmp .op{color:#2a8fc4}
 .cdh{font-size:22px;line-height:1.3}.cds{font-size:16px;color:#ffe14d;margin-bottom:6px}
 #count>div{text-align:center}
+.codeShow{font:400 56px/1.1 "Dela Gothic One",sans-serif;letter-spacing:8px;color:#8a5426;margin:4px 0}
+input.code{width:100%;font:400 44px "Dela Gothic One",sans-serif;text-align:center;letter-spacing:10px;padding:8px;border-radius:14px;border:3px solid #c9b99a;background:#fff;color:#3b2412;margin:6px 0}
+details.note summary{cursor:pointer}
 </style>
 </head>
 <body>
@@ -119,9 +122,23 @@ h3{margin:0 0 8px;font-size:20px}
           <div id="shopL"></div>
           <button class="sec" id="back2">もどる</button>
         </div>
+        <div id="tNet" class="hide">
+          <h3>友だちと対戦</h3>
+          <button id="roomB">部屋をつくる</button>
+          <button class="sec" id="codeB">あいことばで入る</button>
+          <p class="note">1人が「部屋をつくる」を押すと、4けたの「あいことば」が出ます。もう1人は「あいことばで入る」を押して、その数字を入れてください。</p>
+          <button class="sec" id="back3">もどる</button>
+        </div>
+        <div id="tJoin" class="hide">
+          <h3>あいことばで入る</h3>
+          <input id="codeI" class="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" aria-label="あいことば（4けたの数字）" autocomplete="off">
+          <button id="joinB">入る</button>
+          <button class="sec" id="back4">もどる</button>
+        </div>
         <div id="tWait" class="hide">
-          <p style="margin:0">このURLを相手に送ってください。</p>
-          <div class="url"><input id="urlI" readonly aria-label="招待URL"><button id="copyB">コピー</button></div>
+          <div id="codeBox"><p style="margin:0">あいことば</p><div class="codeShow" id="codeT">----</div><p style="margin:0" id="codeHint">この数字を相手に伝えてね</p></div>
+          <details class="note" id="urlBox"><summary>URLで送る</summary>
+          <div class="url"><input id="urlI" readonly aria-label="招待URL"><button id="copyB">コピー</button></div></details>
           <p class="status" id="stat" aria-live="polite">準備中…</p>
           <button class="sec" id="cancelB">やめる</button>
         </div>
@@ -532,28 +549,31 @@ function setupConn(c){
   c.on('data',onData);
   c.on('close',()=>{if(mode==='net')toast('あいてとの接続が切れました');});
 }
-function panel(id){for(const p of['tStart','tStages','tShop','tWait'])$(p).classList.toggle('hide',p!==id);}
+function panel(id){for(const p of['tStart','tStages','tShop','tWait','tNet','tJoin'])$(p).classList.toggle('hide',p!==id);}
 // 招待URLはいつも同じIDにする（スマホでアプリを切りかえてページが読み直されても、同じURLで入れるように）
-function hostId(){
-  let id=null;try{id=localStorage.getItem('unchi_hid');}catch(e){}
-  if(!id){id='unchi-'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('unchi_hid',id);}catch(e){}}
-  return id;
+// あいことば（4けた）＝部屋の番号。ページが読み直されても同じ数字を使う
+const ROOM='unchi-room-';
+function roomCode(fresh){
+  let c=null;try{c=localStorage.getItem('unchi_code');}catch(e){}
+  if(fresh||!/^\d{4}$/.test(c||'')){c=String(Math.floor(1000+Math.random()*9000));try{localStorage.setItem('unchi_code',c);}catch(e){}}
+  return c;
 }
 function host(){
   mode='net';isHost=true;panel('tWait');$('stat').textContent='準備中…';
-  const id=hostId();
-  $('urlI').value=location.origin+location.pathname+location.search+'#'+id;
+  let code=roomCode(false),id=ROOM+code;
+  const show=()=>{$('codeT').textContent=code;$('urlI').value=location.origin+location.pathname+location.search+'#'+id;};show();
   let tries=0;
   const open=()=>{
     if(mode!=='net'||!isHost)return;
     peer=new Peer(id,peerOpts());
-    peer.on('open',()=>{$('stat').textContent='相手を待っています…（URLを送ったら、この画面にもどってきてね）';});
+    peer.on('open',()=>{$('stat').textContent='相手を待っています…（この画面を開いたままにしてね）';});
     peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}setupConn(c);});
     peer.on('disconnected',()=>{if(peer&&!peer.destroyed&&!document.hidden){try{peer.reconnect();}catch(e){}}});
     peer.on('error',e=>{
-      if(e.type==='unavailable-id'&&tries++<20){ // 前の接続がまだ残っている → 少し待ってやり直す
-        $('stat').textContent='準備中…（前の接続が切れるのを待っています）';
-        try{peer.destroy();}catch(x){}setTimeout(open,3000);return;
+      if(e.type==='unavailable-id'){ // 前の接続が残っているか、だれかが同じ数字を使っている
+        try{peer.destroy();}catch(x){}
+        if(++tries>=3){code=roomCode(true);id=ROOM+code;show();tries=0;}
+        $('stat').textContent='準備中…';setTimeout(open,tries?3000:200);return;
       }
       if(e.type==='peer-unavailable')return;
       $('stat').textContent='接続エラー: '+e.type;
@@ -567,19 +587,25 @@ document.addEventListener('visibilitychange',()=>{
 });
 function join(id){
   mode='net';isHost=false;panel('tWait');
+  const m=id.match(/^unchi-room-(\d{4})$/);$('codeBox').classList.toggle('hide',!m);$('urlBox').classList.add('hide');if(m){$('codeT').textContent=m[1];$('codeHint').textContent='この部屋に入ります';}
   $('urlI').value=location.href;$('stat').textContent='相手につないでいます…';
   peer=new Peer(peerOpts());
   const until=Date.now()+120000;
-  const tryConnect=()=>{if(mode!=='net'||(conn&&conn.open))return;setupConn(peer.connect(id,{reliable:true}));};
+  const tryConnect=()=>{
+    if(mode!=='net'||(conn&&conn.open))return;
+    const c=peer.connect(id,{reliable:true});setupConn(c);
+    setTimeout(()=>{if(conn===c&&!c.open&&!c.unavail&&mode==='net')$('stat').textContent='部屋は見つかったけど、つながりません…。どちらかのWi-Fiを切って、もう一度ためしてみてね。';},15000);
+  };
   peer.on('open',tryConnect);
   peer.on('disconnected',()=>{if(peer&&!peer.destroyed){try{peer.reconnect();}catch(e){}}});
   peer.on('error',e=>{
     if(e.type==='peer-unavailable'){
+      if(conn)conn.unavail=true;
       if(Date.now()<until){ // 相手のページがまだ開いていない → 待ってもう一度
-        $('stat').textContent='相手を待っています…（相手は「友だちと対戦する」の画面を開いたままにしてね）';
+        $('stat').textContent='部屋をさがしています…（相手は「部屋をつくる」の画面を開いたままにしてね）';
         setTimeout(tryConnect,3000);return;
       }
-      $('stat').textContent='相手が見つかりません。相手に「友だちと対戦する」を押してもらってから、もう一度このURLを開いてください。';return;
+      $('stat').textContent='部屋が見つかりません。あいことばを確かめて、相手に「部屋をつくる」を押してもらってから、もう一度入ってください。';return;
     }
     $('stat').textContent='接続エラー: '+e.type;
   });
@@ -629,7 +655,13 @@ function renderShop(){
 $('stageB').onclick=()=>{renderStages();panel('tStages');};
 $('shopB').onclick=()=>{renderShop();panel('tShop');};
 $('back1').onclick=$('back2').onclick=()=>{coinHud();panel('tStart');};
-$('hostB').onclick=()=>{if(typeof Peer==='undefined'){toast('通信ライブラリを読み込めませんでした');return;}host();};
+$('hostB').onclick=()=>{if(typeof Peer==='undefined'){toast('通信ライブラリを読み込めませんでした');return;}panel('tNet');};
+$('roomB').onclick=()=>{$('codeHint').textContent='この数字を相手に伝えてね';$('codeBox').classList.remove('hide');$('urlBox').classList.remove('hide');host();};
+$('codeB').onclick=()=>{panel('tJoin');$('codeI').value='';setTimeout(()=>$('codeI').focus(),50);};
+$('back3').onclick=()=>panel('tStart');$('back4').onclick=()=>panel('tNet');
+$('codeI').oninput=()=>{$('codeI').value=$('codeI').value.replace(/\D/g,'').slice(0,4);};
+$('joinB').onclick=()=>{const c=$('codeI').value;if(!/^\d{4}$/.test(c)){toast('4けたの数字を入れてね');return;}join(ROOM+c);};
+$('codeI').onkeydown=e=>{if(e.key==='Enter')$('joinB').click();};
 $('cancelB').onclick=home;$('homeB').onclick=home;
 $('copyB').onclick=async()=>{try{await navigator.clipboard.writeText($('urlI').value);$('copyB').textContent='コピー済み';}catch(e){$('urlI').select();}};
 $('again').onclick=()=>{
