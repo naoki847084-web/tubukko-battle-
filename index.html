@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>つぶっこバトル</title>
+<meta name="description" content="同じ色のつぶっこをなぞってつなげて消す、2人同時対戦パズル。招待URLを送るだけでブラウザ同士がP2Pでつながります。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2a1f6b;--bg2:#3a2c8c;--ink:#fff8ee;--mut:#c9c0f2;--acc:#ffd23f;--me:#ff6b8b;--op:#4fd1ff;--panel:#211857}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 20% 0,#5a44c7 0,var(--bg) 55%) fixed;background-color:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:980px;margin:0 auto;padding:16px 16px 40px}
+h1{font:400 clamp(32px,7vw,52px)/1.05 "Dela Gothic One",sans-serif;margin:0;color:var(--acc);text-shadow:0 4px 0 #1a1247}
+.sub{color:var(--mut);margin:6px 0 0}
+.hide{display:none!important}
+button{font:800 16px "M PLUS Rounded 1c",sans-serif;min-height:48px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;color:#241a00;background:var(--acc);box-shadow:0 4px 0 #b88f00}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #b88f00}
+button.sec{background:#fff;color:#2a1f6b;box-shadow:0 4px 0 #9c93cc}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+#lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:24px}
+@media(max-width:720px){#lobby{grid-template-columns:minmax(0,1fr)}}
+.hero{aspect-ratio:1;max-width:420px;width:100%;margin:0 auto;display:block}
+.box{background:var(--panel);border-radius:20px;padding:20px;border:2px solid #4b3aa8}
+.box h2{margin:0 0 8px;font-size:20px}
+.box ol{margin:8px 0 0;padding-inline-start:1.3em;color:var(--mut)}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.btns button{flex:1 1 200px}
+.url{display:flex;gap:8px;margin:12px 0}
+.url input{flex:1;font:16px monospace;padding:10px;border-radius:10px;border:2px solid #4b3aa8;background:#14103a;color:var(--ink)}
+.status{font-weight:800;color:var(--acc)}
+#game{margin-top:12px}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.sc{background:var(--panel);border-radius:14px;padding:8px 12px;border:2px solid #4b3aa8}
+.sc small{display:block;color:var(--mut);font-size:13px;line-height:1.2}
+.sc b{font:400 28px/1.1 "Dela Gothic One",sans-serif}
+.sc.me b{color:var(--me)}.sc.op b{color:var(--op)}.sc.op{text-align:end}
+#timer{font:400 34px/1 "Dela Gothic One",sans-serif;color:var(--acc);text-align:center;min-width:2.5em}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:16px;align-items:start}
+@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr) 92px;gap:8px}}
+#cv{width:100%;max-width:min(520px,calc((100svh - 190px)*7/8));display:block;margin:0 auto;touch-action:none;border-radius:20px;background:#1a1247;box-shadow:inset 0 0 0 3px #4b3aa8}
+#opv{width:100%;display:block;border-radius:12px;background:#1a1247;box-shadow:inset 0 0 0 2px #2f6f9a}
+.opw small{color:var(--mut);font-size:13px;display:block;margin-bottom:4px}
+#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:400 clamp(24px,6vw,40px) "Dela Gothic One",sans-serif;color:var(--acc);text-shadow:0 3px 0 #1a1247;pointer-events:none;opacity:0;transition:opacity .2s;z-index:5;white-space:nowrap}
+#toast.on{opacity:1}
+#count{position:fixed;inset:0;display:grid;place-items:center;font:400 120px "Dela Gothic One",sans-serif;color:var(--acc);text-shadow:0 6px 0 #1a1247;pointer-events:none;z-index:6}
+.ov{position:fixed;inset:0;background:rgba(14,10,40,.75);display:grid;place-items:center;padding:16px;z-index:9}
+.ov .box{max-width:380px;width:100%;text-align:center}
+.ov h3{font:400 34px/1.2 "Dela Gothic One",sans-serif;margin:0 0 8px;color:var(--acc)}
+.res{display:flex;justify-content:center;gap:24px;font-size:15px;margin:8px 0 16px}
+.res b{display:block;font:400 30px "Dela Gothic One",sans-serif}
+.note{color:var(--mut);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>つぶっこバトル</h1><p class="sub">なぞって、つなげて、ぽこっと消す。60秒のスコア勝負。</p></header>
+
+<section id="lobby">
+<svg class="hero" viewBox="0 0 400 400" id="hero" aria-hidden="true"></svg>
+<div class="box">
+<div id="lb-start">
+<h2>あそびかた</h2>
+<ol>
+<li>同じ色のつぶっこを3つ以上なぞって消す（ななめもOK）。</li>
+<li>たくさんつなぐほど高得点。続けて消すとコンボ。</li>
+<li>6つ以上つなぐと、相手の盤に「いしころ」を送りつける。</li>
+<li>60秒後にスコアが高い方の勝ち。</li>
+</ol>
+<div class="btns"><button id="hostB">友だちと対戦する</button><button class="sec" id="soloB">ひとりで練習</button></div>
+<p class="note">「友だちと対戦する」を押すと招待URLができます。相手がそれを開くと、ブラウザ同士が直接つながります。</p>
+</div>
+<div id="lb-wait" class="hide">
+<h2>招待URL</h2>
+<p>このURLを相手に送ってください。</p>
+<div class="url"><input id="urlI" readonly aria-label="招待URL"><button id="copyB">コピー</button></div>
+<p class="status" id="stat" aria-live="polite">準備中…</p>
+<button class="sec" id="cancelB">やめる</button>
+</div>
+</div>
+</section>
+
+<section id="game" class="hide">
+<div class="hud">
+<div class="sc me"><small>あなた</small><b id="sMe">0</b></div>
+<div id="timer">60</div>
+<div class="sc op" id="opSc"><small id="opName">あいて</small><b id="sOp">0</b></div>
+</div>
+<div class="play">
+<canvas id="cv" aria-label="自分の盤"></canvas>
+<div class="opw" id="opW"><small>あいての盤</small><canvas id="opv" aria-label="相手の盤"></canvas></div>
+</div>
+</section>
+</main>
+<div id="toast"></div>
+<div id="count" class="hide"></div>
+<div class="ov hide" id="ov"><div class="box">
+<h3 id="ovT"></h3>
+<div class="res"><div>あなた<b id="rMe" style="color:var(--me)">0</b></div><div id="rOpW">あいて<b id="rOp" style="color:var(--op)">0</b></div></div>
+<p class="note" id="ovN"></p>
+<div class="btns"><button id="againB">もう一度</button><button class="sec" id="homeB">トップへ</button></div>
+</div></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const COLS=7,ROWS=8,NC=5,ROCK=9,TIME=60;
+const COLORS=[['#ff5d73','#ffb1bd'],['#ffc83d','#ffe9a6'],['#58d68d','#b6f2cf'],['#4fb3ff','#b5e0ff'],['#b47cff','#dfc7ff']];
+const $=id=>document.getElementById(id);
+const qs=new URLSearchParams(location.search);
+
+// ---- 乱数（両者同じ種で公平に） ----
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+
+// ---- つぶっこの絵 ----
+function drawBlob(ctx,x,y,r,c,sel,t){
+  ctx.save();ctx.translate(x,y);
+  if(c===ROCK){
+    ctx.fillStyle='#8a8aa3';ctx.beginPath();
+    for(let k=0;k<7;k++){const a=k/7*Math.PI*2,rr=r*(0.85+0.12*Math.sin(k*3.1));ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+    ctx.closePath();ctx.fill();ctx.fillStyle='#6d6d86';ctx.beginPath();ctx.arc(-r*.3,r*.2,r*.15,0,7);ctx.arc(r*.25,-r*.25,r*.1,0,7);ctx.fill();
+    ctx.restore();return;
+  }
+  const s=sel?1.12:1,sq=1+0.04*Math.sin(t/300+x*.05+y*.03);
+  ctx.scale(s*sq,s/sq);
+  const [base,light]=COLORS[c];
+  const g=ctx.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r);
+  g.addColorStop(0,light);g.addColorStop(.55,base);g.addColorStop(1,base);
+  ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,r*.05,r*.95,r*.88,0,0,7);ctx.fill();
+  if(sel){ctx.lineWidth=r*.14;ctx.strokeStyle='#fff';ctx.stroke()}
+  // 顔（色ごとに少しちがう）
+  ctx.fillStyle='#2a1f40';
+  const ey=-r*.05,ex=r*.3;
+  if(c===2){ctx.lineWidth=r*.1;ctx.strokeStyle='#2a1f40';ctx.lineCap='round';ctx.beginPath();ctx.arc(-ex,ey,r*.12,Math.PI*1.1,Math.PI*1.9);ctx.stroke();ctx.beginPath();ctx.arc(ex,ey,r*.12,Math.PI*1.1,Math.PI*1.9);ctx.stroke()}
+  else{ctx.beginPath();ctx.ellipse(-ex,ey,r*.1,r*(c===4?.08:.14),0,0,7);ctx.ellipse(ex,ey,r*.1,r*(c===4?.08:.14),0,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-ex+r*.03,ey-r*.05,r*.04,0,7);ctx.arc(ex+r*.03,ey-r*.05,r*.04,0,7);ctx.fill()}
+  ctx.fillStyle='#2a1f40';ctx.beginPath();
+  if(c===1){ctx.ellipse(0,r*.22,r*.1,r*.08,0,0,7);ctx.fill()}
+  else{ctx.lineWidth=r*.08;ctx.strokeStyle='#2a1f40';ctx.lineCap='round';ctx.arc(0,r*.15,r*.13,.2,Math.PI-.2);ctx.stroke()}
+  ctx.fillStyle='rgba(255,120,140,.35)';ctx.beginPath();ctx.ellipse(-r*.52,r*.15,r*.13,r*.08,0,0,7);ctx.ellipse(r*.52,r*.15,r*.13,r*.08,0,0,7);ctx.fill();
+  ctx.restore();
+}
+// トップ画面の絵
+{const svg=$('hero');const parts=[];const R=rng(7);
+  for(let i=0;i<14;i++){const c=i%NC,x=40+R()*320,y=60+R()*300,r=26+R()*26;const [b,l]=COLORS[c];
+    parts.push(`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><ellipse rx="${r}" ry="${r*.9}" fill="${b}"/><ellipse cx="${-r*.35}" cy="${-r*.4}" rx="${r*.3}" ry="${r*.2}" fill="${l}" opacity=".8"/><ellipse cx="${-r*.3}" cy="0" rx="${r*.1}" ry="${r*.14}" fill="#2a1f40"/><ellipse cx="${r*.3}" cy="0" rx="${r*.1}" ry="${r*.14}" fill="#2a1f40"/><path d="M${-r*.13} ${r*.18} q${r*.13} ${r*.18} ${r*.26} 0" stroke="#2a1f40" stroke-width="${r*.08}" fill="none" stroke-linecap="round"/></g>`)}
+  svg.innerHTML=`<circle cx="200" cy="200" r="190" fill="#3a2c8c"/>`+parts.join('')}
+
+// ---- ゲーム状態 ----
+let B,R,path=[],score=0,combo=0,lastClear=0,endAt=0,playing=false,fx=[],fall=[];
+let mode='solo',opScore=0,opBoard='',peer=null,conn=null,isHost=false,wantAgain={me:false,op:false},stTimer=null,opFinal=null;
+
+const cv=$('cv'),ctx=cv.getContext('2d'),opv=$('opv'),octx=opv.getContext('2d');
+let cell=60;
+function size(){
+  const w=cv.clientWidth;if(!w)return;cell=w/COLS;const dpr=devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=cell*ROWS*dpr;cv.style.height=cell*ROWS+'px';ctx.setTransform(dpr,0,0,dpr,0,0);
+  const ow=opv.clientWidth;opv.width=ow*dpr;opv.height=ow/COLS*ROWS*dpr;opv.style.height=ow/COLS*ROWS+'px';octx.setTransform(dpr,0,0,dpr,0,0);
+}
+const ro=new ResizeObserver(size);ro.observe(cv);ro.observe(opv);
+
+const idx=(c,r)=>r*COLS+c;
+function newBoard(seed){R=rng(seed);B=Array.from({length:COLS*ROWS},()=>Math.floor(R()*NC));fall=B.map(()=>0);ensureMoves()}
+function adj(a,b){const ac=a%COLS,ar=(a/COLS)|0,bc=b%COLS,br=(b/COLS)|0;return a!==b&&Math.abs(ac-bc)<=1&&Math.abs(ar-br)<=1}
+function neigh(i){const o=[];for(let j=0;j<B.length;j++)if(adj(i,j))o.push(j);return o}
+function hasMove(){const seen=new Set();for(let i=0;i<B.length;i++){if(seen.has(i)||B[i]===ROCK)continue;let st=[i],n=0;seen.add(i);while(st.length){const k=st.pop();n++;for(const j of neigh(k))if(!seen.has(j)&&B[j]===B[i]){seen.add(j);st.push(j)}}if(n>=3)return true}return false}
+function ensureMoves(){let t=0;while(!hasMove()&&t++<50){for(let i=0;i<B.length;i++)if(B[i]!==ROCK)B[i]=Math.floor(R()*NC)}}
+
+function clearPath(){
+  const n=path.length,now=performance.now();
+  const gone=new Set(path);
+  let rocks=0;for(const i of path)for(const j of neigh(i))if(B[j]===ROCK&&!gone.has(j)){gone.add(j);rocks++}
+  combo=now-lastClear<2500?combo+1:0;lastClear=now;
+  const pts=Math.round((n*n*10+rocks*30)*(1+combo*.2));score+=pts;
+  for(const i of gone)fx.push({i,c:B[i],t:now});
+  for(const i of gone)B[i]=-1;
+  // 落下
+  for(let c=0;c<COLS;c++){let w=ROWS-1;for(let r=ROWS-1;r>=0;r--){const v=B[idx(c,r)];if(v!==-1){if(w!==r){B[idx(c,w)]=v;fall[idx(c,w)]=(w-r)}else fall[idx(c,w)]=Math.max(0,fall[idx(c,w)]);w--}}
+    for(let r=w;r>=0;r--){B[idx(c,r)]=Math.floor(R()*NC);fall[idx(c,r)]=w+1}}
+  ensureMoves();
+  let msg=`+${pts}`;if(combo>0)msg=`${combo+1}コンボ！ +${pts}`;
+  const send=n>=6?Math.floor((n-4)/2):0;
+  if(send){msg+=`  いしころ×${send}`;net({t:'g',n:send})}
+  toast(msg);$('sMe').textContent=score;
+}
+function addRocks(n){
+  const cand=[];for(let i=0;i<COLS*4;i++)if(B[i]!==ROCK&&!path.includes(i))cand.push(i);
+  for(let k=0;k<n&&cand.length;k++){const j=cand.splice(Math.floor(Math.random()*cand.length),1)[0];B[j]=ROCK}
+  ensureMoves();toast(`いしころが ${n}個 降ってきた！`);
+}
+
+// ---- 入力 ----
+function cellAt(e){const r=cv.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;const c=Math.floor(x/cell),rr=Math.floor(y/cell);if(c<0||c>=COLS||rr<0||rr>=ROWS)return-1;
+  const cx=(c+.5)*cell,cy=(rr+.5)*cell;if(Math.hypot(x-cx,y-cy)>cell*.48)return-1;return idx(c,rr)}
+cv.addEventListener('pointerdown',e=>{if(!playing)return;const i=cellAt(e);if(i<0||B[i]===ROCK)return;path=[i];cv.setPointerCapture(e.pointerId);e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!path.length)return;const i=cellAt(e);if(i<0)return;const last=path[path.length-1];
+  if(path.length>1&&i===path[path.length-2]){path.pop();return}
+  if(!path.includes(i)&&adj(last,i)&&B[i]===B[path[0]])path.push(i)});
+const up=()=>{if(path.length>=3&&playing)clearPath();path=[]};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>path=[]);
+
+// ---- 描画 ----
+function drawBoard(g,board,cw,t,live){
+  g.clearRect(0,0,cw*COLS,cw*ROWS);
+  if(live&&path.length>1){g.lineWidth=cw*.18;g.lineCap=g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.7)';g.beginPath();path.forEach((i,k)=>{const x=(i%COLS+.5)*cw,y=((i/COLS|0)+.5)*cw;k?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+  for(let i=0;i<board.length;i++){const v=board[i];if(v<0)continue;let dy=0;if(live&&fall[i]>0){dy=-fall[i]*cw;}
+    drawBlob(g,(i%COLS+.5)*cw,((i/COLS|0)+.5)*cw+dy,cw*.42,v,live&&path.includes(i),t)}
+}
+function loop(t){
+  for(let i=0;i<fall.length;i++)if(fall[i]>0)fall[i]=Math.max(0,fall[i]-.18);
+  drawBoard(ctx,B||[],cell,t,true);
+  fx=fx.filter(f=>t-f.t<300);for(const f of fx){const k=(t-f.t)/300;ctx.globalAlpha=1-k;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc((f.i%COLS+.5)*cell,((f.i/COLS|0)+.5)*cell,cell*.42*(1+k*.6),0,7);ctx.fill();ctx.globalAlpha=1}
+  if(mode==='net'&&opBoard){const ob=[...opBoard].map(ch=>ch==='r'?ROCK:+ch);drawBoard(octx,ob,opv.clientWidth/COLS,0,false)}
+  if(playing){const left=Math.max(0,Math.ceil((endAt-Date.now())/1000));$('timer').textContent=left;if(Date.now()>=endAt)finish()}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+let tt;function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),900)}
+
+// ---- 進行 ----
+function show(id){for(const s of['lobby','game'])$(s).classList.toggle('hide',s!==id);$('ov').classList.add('hide')}
+function begin(seed,startAt){
+  show('game');size();newBoard(seed);score=0;combo=0;opScore=0;opBoard='';opFinal=null;path=[];wantAgain={me:false,op:false};
+  $('sMe').textContent=0;$('sOp').textContent=0;$('timer').textContent=TIME;
+  const net_=mode==='net';$('opW').classList.toggle('hide',!net_);$('opSc').classList.toggle('hide',!net_);
+  const cd=$('count');cd.classList.remove('hide');
+  const tick=()=>{const left=Math.ceil((startAt-Date.now())/1000);if(left>0){cd.textContent=left;setTimeout(tick,100)}else{cd.textContent='スタート！';setTimeout(()=>cd.classList.add('hide'),600);playing=true;endAt=Date.now()+TIME*1000}};tick();
+  clearInterval(stTimer);if(net_)stTimer=setInterval(()=>net({t:'st',s:score,b:B.map(v=>v===ROCK?'r':v).join('')}),250);
+}
+function finish(){
+  playing=false;path=[];clearInterval(stTimer);net({t:'end',s:score});showResult();
+}
+function showResult(){
+  $('rMe').textContent=score;$('rOpW').classList.toggle('hide',mode!=='net');
+  if(mode==='net'){
+    const o=opFinal??opScore;$('rOp').textContent=o;
+    $('ovT').textContent=opFinal===null?'集計中…':score>o?'かち！':score<o?'まけ…':'ひきわけ';
+  }else $('ovT').textContent='おつかれさま！';
+  $('ovN').textContent=mode==='net'?'':'友だちと対戦するとスコア勝負ができます。';
+  $('againB').disabled=false;$('againB').textContent='もう一度';
+  $('ov').classList.remove('hide');
+}
+
+// ---- 通信（PeerJS） ----
+function peerOpts(){const ps=qs.get('ps');if(!ps)return{};const[h,p]=ps.split(':');return{host:h,port:+p||9000,path:'/',secure:false}}
+function net(m){if(mode==='net'&&conn&&conn.open)conn.send(m)}
+function onData(m){
+  if(m.t==='hello'&&isHost)startNet();
+  else if(m.t==='start')begin(m.seed,Date.now()+3000);
+  else if(m.t==='st'){opScore=m.s;opBoard=m.b;$('sOp').textContent=m.s}
+  else if(m.t==='g'){if(playing)addRocks(m.n)}
+  else if(m.t==='end'){opFinal=m.s;opScore=m.s;$('sOp').textContent=m.s;if(!playing&&!$('ov').classList.contains('hide'))showResult()}
+  else if(m.t==='again'){wantAgain.op=true;if(isHost&&wantAgain.me)startNet();else toast('あいてが「もう一度」を押しました')}
+}
+function startNet(){const seed=Math.floor(Math.random()*1e9)+1;net({t:'start',seed});begin(seed,Date.now()+3000)}
+function setupConn(c){
+  conn=c;
+  c.on('open',()=>{$('stat').textContent='つながりました！';if(!isHost)c.send({t:'hello'})});
+  c.on('data',onData);
+  c.on('close',()=>{if(mode==='net'){toast('あいてとの接続が切れました');$('opName').textContent='あいて（切断）'}});
+}
+function host(){
+  mode='net';isHost=true;$('lb-start').classList.add('hide');$('lb-wait').classList.remove('hide');$('stat').textContent='準備中…';
+  peer=new Peer(peerOpts());
+  peer.on('open',id=>{const u=location.origin+location.pathname+location.search+'#'+id;$('urlI').value=u;$('stat').textContent='相手を待っています…'});
+  peer.on('connection',c=>{if(conn&&conn.open){c.close();return}setupConn(c)});
+  peer.on('error',e=>{$('stat').textContent='接続エラー: '+e.type});
+}
+function join(id){
+  mode='net';isHost=false;$('lb-start').classList.add('hide');$('lb-wait').classList.remove('hide');
+  $('urlI').value=location.href;$('stat').textContent='相手につないでいます…';
+  peer=new Peer(peerOpts());
+  peer.on('open',()=>setupConn(peer.connect(id,{reliable:true})));
+  peer.on('error',e=>{$('stat').textContent=e.type==='peer-unavailable'?'招待URLが見つかりません。相手にもう一度URLを作ってもらってください。':'接続エラー: '+e.type});
+}
+function home(){
+  playing=false;clearInterval(stTimer);try{peer&&peer.destroy()}catch(e){}peer=conn=null;mode='solo';
+  history.replaceState(null,'',location.pathname+location.search);
+  $('lb-start').classList.remove('hide');$('lb-wait').classList.add('hide');show('lobby');
+}
+
+$('hostB').onclick=()=>{if(typeof Peer==='undefined'){toast('通信ライブラリを読み込めませんでした');return}host()};
+$('soloB').onclick=()=>{mode='solo';begin(Math.floor(Math.random()*1e9)+1,Date.now()+3000)};
+$('cancelB').onclick=home;$('homeB').onclick=home;
+$('copyB').onclick=async()=>{try{await navigator.clipboard.writeText($('urlI').value);$('copyB').textContent='コピー済み'}catch(e){$('urlI').select()}};
+$('againB').onclick=()=>{
+  if(mode!=='net'){begin(Math.floor(Math.random()*1e9)+1,Date.now()+3000);return}
+  wantAgain.me=true;net({t:'again'});
+  if(isHost&&wantAgain.op)startNet();else{$('againB').disabled=true;$('againB').textContent='あいてを待っています…'}
+};
+
+const h=location.hash.slice(1);
+if(h&&typeof Peer!=='undefined')join(h);
+
+// テスト用フック
+window.__t={get B(){return B},set B(v){B=v},get score(){return score},get path(){return path},set path(v){path=v},clearPath,get playing(){return playing}};
+}
+</script>
+</body>
+</html>
