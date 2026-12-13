@@ -533,19 +533,56 @@ function setupConn(c){
   c.on('close',()=>{if(mode==='net')toast('あいてとの接続が切れました');});
 }
 function panel(id){for(const p of['tStart','tStages','tShop','tWait'])$(p).classList.toggle('hide',p!==id);}
+// 招待URLはいつも同じIDにする（スマホでアプリを切りかえてページが読み直されても、同じURLで入れるように）
+function hostId(){
+  let id=null;try{id=localStorage.getItem('unchi_hid');}catch(e){}
+  if(!id){id='unchi-'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('unchi_hid',id);}catch(e){}}
+  return id;
+}
 function host(){
   mode='net';isHost=true;panel('tWait');$('stat').textContent='準備中…';
-  peer=new Peer(peerOpts());
-  peer.on('open',id=>{$('urlI').value=location.origin+location.pathname+location.search+'#'+id;$('stat').textContent='相手を待っています…';});
-  peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}setupConn(c);});
-  peer.on('error',e=>{$('stat').textContent='接続エラー: '+e.type;});
+  const id=hostId();
+  $('urlI').value=location.origin+location.pathname+location.search+'#'+id;
+  let tries=0;
+  const open=()=>{
+    if(mode!=='net'||!isHost)return;
+    peer=new Peer(id,peerOpts());
+    peer.on('open',()=>{$('stat').textContent='相手を待っています…（URLを送ったら、この画面にもどってきてね）';});
+    peer.on('connection',c=>{if(conn&&conn.open){c.close();return;}setupConn(c);});
+    peer.on('disconnected',()=>{if(peer&&!peer.destroyed&&!document.hidden){try{peer.reconnect();}catch(e){}}});
+    peer.on('error',e=>{
+      if(e.type==='unavailable-id'&&tries++<20){ // 前の接続がまだ残っている → 少し待ってやり直す
+        $('stat').textContent='準備中…（前の接続が切れるのを待っています）';
+        try{peer.destroy();}catch(x){}setTimeout(open,3000);return;
+      }
+      if(e.type==='peer-unavailable')return;
+      $('stat').textContent='接続エラー: '+e.type;
+    });
+  };
+  open();
 }
+document.addEventListener('visibilitychange',()=>{
+  // 画面にもどってきたら、切れていたシグナリング接続をつなぎ直す
+  if(!document.hidden&&peer&&!peer.destroyed&&peer.disconnected){try{peer.reconnect();}catch(e){}}
+});
 function join(id){
   mode='net';isHost=false;panel('tWait');
   $('urlI').value=location.href;$('stat').textContent='相手につないでいます…';
   peer=new Peer(peerOpts());
-  peer.on('open',()=>setupConn(peer.connect(id,{reliable:true})));
-  peer.on('error',e=>{$('stat').textContent=e.type==='peer-unavailable'?'招待URLが見つかりません。相手にもう一度URLを作ってもらってください。':'接続エラー: '+e.type;});
+  const until=Date.now()+120000;
+  const tryConnect=()=>{if(mode!=='net'||(conn&&conn.open))return;setupConn(peer.connect(id,{reliable:true}));};
+  peer.on('open',tryConnect);
+  peer.on('disconnected',()=>{if(peer&&!peer.destroyed){try{peer.reconnect();}catch(e){}}});
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){
+      if(Date.now()<until){ // 相手のページがまだ開いていない → 待ってもう一度
+        $('stat').textContent='相手を待っています…（相手は「友だちと対戦する」の画面を開いたままにしてね）';
+        setTimeout(tryConnect,3000);return;
+      }
+      $('stat').textContent='相手が見つかりません。相手に「友だちと対戦する」を押してもらってから、もう一度このURLを開いてください。';return;
+    }
+    $('stat').textContent='接続エラー: '+e.type;
+  });
 }
 function home(){
   state='title';clearInterval(stTimer);try{peer&&peer.destroy();}catch(e){}peer=conn=null;mode='solo';
