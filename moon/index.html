@@ -128,6 +128,12 @@ body.asel .deck .card{border-style:dashed;border-color:#FF3B30;filter:none}
 .it button{height:40px;padding:0 10px;border-radius:6px;border:1px solid #000000;background:linear-gradient(#FF4A3D,#C81E14);color:#ffffff;font-weight:700;font-size:12px;white-space:nowrap}
 .it button:disabled{background:#2d2d2d;color:#777777;cursor:default}
 .it.lock{opacity:.4}
+.box:has(.zk),.box:has(.arm){width:min(880px,100%)}
+.zk{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px;margin-top:8px}
+.zi{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;padding:8px 10px;border-radius:6px;background:linear-gradient(#232325,#18181a);border:1px solid #000;border-left:3px solid #e8e8e8}
+.zi.foe{border-left-color:#FF3B30}.zi canvas{width:150px;height:71px}
+.zi b{font-size:13.5px;display:block;line-height:1.3}.zi small{display:block;color:#9c9c9c;font-size:11px;line-height:1.35}.zi small.t{color:#c8c8c8}.zi small.w{color:#FF6A60}
+.zi p{margin:3px 0;font-size:12px;line-height:1.45;max-width:none}
 #rot{position:fixed;inset:0;z-index:9;background:#0c0c0c;display:none;place-items:center;text-align:center;padding:24px}
 #rot svg{width:84px;height:84px;animation:tilt 2.4s ease-in-out infinite}
 @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -146,25 +152,25 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),field=$('field');
 const WORLD=3000,GY=262,VH=310,AIRY=108,BW=140,P=1,E=-1,M=10;
 const U={
- inf:{n:'月面歩兵',m:['パルスライフル','黒月ライフル'],cost:100,hp:180,spd:34,rng:170,dmg:20,rate:.8,air:.4,arm:.4,kind:'g',shot:'tr',cd:1.8,w:8,inf:1,desc:'安くて足が速い。ランダーにも少し撃てる'},
- rkt:{n:'対装甲兵',m:['プラズマランチャー','重粒子バズーカ'],cost:240,hp:190,spd:30,rng:230,dmg:180,rate:2.5,air:.25,arm:2.6,soft:.3,kind:'g',shot:'rk',cd:3.5,w:8,inf:1,desc:'戦車や装甲車に大ダメージ。撃つときは膝をつく'},
- tank:{n:'月面戦車',m:['MT-1 ルナタイガー','BT-9 クロウ'],cost:700,hp:1800,spd:26,rng:220,dmg:160,rate:2.3,air:0,splash:20,kind:'g',shot:'sh',cd:7,w:80,armor:1,veh:1,desc:'硬く、前線を支える主力'},
- aa:{n:'迎撃レーザー車',m:['AL-3 アイギス','ZL-4 ハウンド'],cost:360,hp:600,spd:36,rng:240,dmg:18,rate:.15,air:3,gnd:.2,kind:'g',shot:'tr',cd:5,w:76,armor:1,veh:1,desc:'ランダーや攻撃機をすばやく撃ち落とす'},
- art:{n:'自走レールガン',m:['RG-7 ロングボウ','RG-K グラーヴ'],cost:840,hp:600,spd:20,rng:600,dmg:200,rate:3.8,air:0,splash:70,kind:'g',shot:'arc',cd:10,w:70,armor:1,veh:1,desc:'遠くからまとめて吹き飛ばす'},
- heli:{n:'強襲ランダー',m:['LX-2 ホッパー','KX-5 スコーピオン'],cost:960,hp:840,spd:48,rng:220,dmg:52,rate:.45,air:0,kind:'a',shot:'tr',cd:11,w:150,veh:1,desc:'噴射で浮きながら地上の部隊を攻撃する'},
- mlrs:{n:'多連装ミサイル車',m:['MR-12 スターバースト','MR-K ヘイル'],cost:1800,hp:900,spd:18,rng:900,dmg:140,rate:9,air:0,splash:60,kind:'g',shot:'mlrs',cd:20,w:90,armor:1,veh:1,desc:'12発のミサイルで広い範囲を焼き払う。射程は最長だが打たれ弱い'},
- jet:{n:'軌道攻撃機',m:['OF-1 シルバーアロー','OF-K ナイトメア'],cost:2200,hp:1600,spd:150,rng:320,dmg:28,rate:.1,air:0,arm:1.5,kind:'a',shot:'tr',cd:25,w:160,veh:1,fly:1,desc:'低い軌道から急降下し、地上を掃射しながら往復する。迎撃レーザー車に弱い'},
- boss:{n:'巨大ローバー',m:['ゴリアテ','ゴリアテ'],cost:1400,hp:8400,spd:13,rng:560,dmg:110,rate:5,air:0,splash:55,kind:'g',shot:'salvo',w:70,armor:1,veh:1},
- line:{n:'防衛線',m:['月面要塞線','月面要塞線'],cost:1500,hp:6500,spd:0,rng:300,dmg:10,rate:.14,air:.6,arm:.45,kind:'g',shot:'tr',w:240,struct:1,armor:1,block:1,desc:'壁・砲座・対戦車障害物の長い線。敵の地上部隊は壊すまで先へ進めない'},
- tower:{n:'機銃タレット',m:['M-60 ガトリング','K-60 ガトリング'],cost:400,hp:2400,spd:0,rng:300,dmg:11,rate:.16,air:.7,arm:.45,kind:'g',shot:'tr',w:34,struct:1,desc:'歩兵とランダーをなぎ払う。敵はここで足止めされる'},
- at:{n:'対装甲砲台',m:['ARC-9','ARC-K'],cost:550,hp:1500,spd:0,rng:360,dmg:170,rate:3.2,air:0,arm:2.5,soft:.3,kind:'g',shot:'rk',w:40,struct:1,desc:'誘導ミサイルで戦車を遠くから撃ち抜く'},
- trench:{n:'クレーター壕',m:['クレーター壕','クレーター壕'],cost:200,hp:1800,spd:0,rng:0,dmg:0,rate:9,air:0,kind:'g',w:86,struct:1,desc:'中にいる歩兵の被ダメージを65%減らす'}
+ inf:{n:'月面歩兵',m:['パルスライフル','ドローン'],cost:100,hp:180,spd:34,rng:170,dmg:20,rate:.8,air:.4,arm:.4,kind:'g',shot:'tr',cd:1.8,w:8,inf:1,desc:'安くて足が速い。浮遊クラゲにも少し撃てる'},
+ rkt:{n:'対装甲兵',m:['プラズマランチャー','スピッター'],cost:240,hp:190,spd:30,rng:230,dmg:180,rate:2.5,air:.25,arm:2.6,soft:.3,kind:'g',shot:'rk',cd:3.5,w:8,inf:1,desc:'戦車や装甲車に大ダメージ。撃つときは膝をつく'},
+ tank:{n:'月面戦車',m:['MT-1 ルナタイガー','カラパス'],cost:700,hp:1800,spd:26,rng:220,dmg:160,rate:2.3,air:0,splash:20,kind:'g',shot:'sh',cd:7,w:80,armor:1,veh:1,desc:'硬く、前線を支える主力'},
+ aa:{n:'迎撃レーザー車',m:['AL-3 アイギス','アンテナ'],cost:360,hp:600,spd:36,rng:240,dmg:18,rate:.15,air:3,gnd:.2,kind:'g',shot:'tr',cd:5,w:76,armor:1,veh:1,desc:'浮遊クラゲやスカイレイをすばやく撃ち落とす'},
+ art:{n:'自走レールガン',m:['RG-7 ロングボウ','モルタル'],cost:840,hp:600,spd:20,rng:600,dmg:200,rate:3.8,air:0,splash:70,kind:'g',shot:'arc',cd:10,w:70,armor:1,veh:1,desc:'遠くからまとめて吹き飛ばす'},
+ heli:{n:'強襲ランダー',m:['LX-2 ホッパー','浮遊クラゲ'],cost:960,hp:840,spd:48,rng:220,dmg:52,rate:.45,air:0,kind:'a',shot:'tr',cd:11,w:150,veh:1,desc:'噴射で浮きながら地上の部隊を攻撃する'},
+ mlrs:{n:'多連装ミサイル車',m:['MR-12 スターバースト','スポア'],cost:1800,hp:900,spd:18,rng:900,dmg:140,rate:9,air:0,splash:60,kind:'g',shot:'mlrs',cd:20,w:90,armor:1,veh:1,desc:'12発のミサイルで広い範囲を焼き払う。射程は最長だが打たれ弱い'},
+ jet:{n:'軌道攻撃機',m:['OF-1 シルバーアロー','スカイレイ'],cost:2200,hp:1600,spd:150,rng:320,dmg:28,rate:.1,air:0,arm:1.5,kind:'a',shot:'tr',cd:25,w:160,veh:1,fly:1,desc:'低い軌道から急降下し、地上を掃射しながら往復する。迎撃レーザー車に弱い'},
+ boss:{n:'女王マザー',m:['女王マザー','女王マザー'],cost:1400,hp:8400,spd:13,rng:560,dmg:110,rate:5,air:0,splash:55,kind:'g',shot:'salvo',w:70,armor:1,veh:1},
+ line:{n:'防衛線',m:['月面要塞線','肉の壁'],cost:1500,hp:6500,spd:0,rng:300,dmg:10,rate:.14,air:.6,arm:.45,kind:'g',shot:'tr',w:240,struct:1,armor:1,block:1,desc:'壁・砲座・対戦車障害物の長い線。敵の地上部隊は壊すまで先へ進めない'},
+ tower:{n:'機銃タレット',m:['M-60 ガトリング','針の塔'],cost:400,hp:2400,spd:0,rng:300,dmg:11,rate:.16,air:.7,arm:.45,kind:'g',shot:'tr',w:34,struct:1,desc:'ドローンや浮遊クラゲをなぎ払う。敵はここで足止めされる'},
+ at:{n:'対装甲砲台',m:['ARC-9','酸の巣'],cost:550,hp:1500,spd:0,rng:360,dmg:170,rate:3.2,air:0,arm:2.5,soft:.3,kind:'g',shot:'rk',w:40,struct:1,desc:'誘導ミサイルで戦車を遠くから撃ち抜く'},
+ trench:{n:'クレーター壕',m:['クレーター壕','巣穴'],cost:200,hp:1800,spd:0,rng:0,dmg:0,rate:9,air:0,kind:'g',w:86,struct:1,desc:'中にいる歩兵の被ダメージを65%減らす'}
 };
 const ORDER=['inf','rkt','tank','aa','art','heli','mlrs','jet'],BUILD=['line','tower','at','trench'];
 const PTX=[800,1300,1800,2300],PTN=['A','B','C','D'],PR=110;
 const SUP={
  bar:{n:'軌道砲撃',cost:150,cd:20,r:110,desc:'衛星から指定地点に砲弾6発を撃ち込む'},
- msl:{n:'精密ミサイル',cost:250,cd:30,r:70,desc:'一点に強烈な一撃。巨大ローバーやランダーに'},
+ msl:{n:'精密ミサイル',cost:250,cd:30,r:70,desc:'一点に強烈な一撃。女王マザーや浮遊クラゲに'},
  carpet:{n:'隕石落とし',cost:350,cd:45,r:230,desc:'小さな隕石を横一列に降らせる'},
  nap:{n:'レーザー照射',cost:300,cd:40,r:120,desc:'6秒間、赤いレーザーで一帯を焼きはらう'}
 };
@@ -386,11 +392,11 @@ function hint(id,text){if(TIPS[id]||S.seen[id])return;S.seen[id]=1;TIPS[id]=1;tr
 function tips(){
  if(S.t>1.5)hint('start','管制官のツキミです。下のカードで出撃してください。長押しで性能と「得意・苦手」が見られます');
  if(S.t>14&&S.units.some(u=>u.side===P&&!u.d.struct&&Math.abs(u.x-PTX[1])<PR))hint('cap','拠点の周りに部隊を入れると、旗が少しずつ白に変わって占領できます');
- if(S.units.some(u=>u.side===E&&u.type==='heli'))hint('heli','敵ランダー接近！ シオンさんの迎撃レーザー車で落としましょう');
- else if(S.units.some(u=>u.side===E&&u.type==='tank'))hint('tank','敵戦車にはゴウさんの対装甲兵か、陣地タブの対装甲砲台が効きます');
+ if(S.units.some(u=>u.side===E&&u.type==='heli'))hint('heli','浮遊クラゲが来ます！ シオンさんの迎撃レーザー車で落としましょう');
+ else if(S.units.some(u=>u.side===E&&u.type==='tank'))hint('tank','甲羅の硬いカラパスには、ゴウさんの対装甲兵か、陣地タブの対装甲砲台が効きます');
  if(S.money>=900&&S.t>40)hint('money','お金が貯まったら、陣地タブの防衛線や支援タブの隕石落としも使ってみてください');
  if(S.t>60&&!S.units.some(u=>u.side===P&&u.d.struct&&u.type!=='trench'))hint('def','陣地タブで機銃タレットや防衛線を建てて、上の「部隊」を待機にすると守りが固くなります');
- if(S.units.some(u=>u.side===P&&u.d.kind==='g'&&!u.d.struct&&u.x>WORLD-BW-640))hint('line','敵の防衛線は壊すまで通れません。レールガン・ミサイル車・対装甲兵で崩しましょう');
+ if(S.units.some(u=>u.side===P&&u.d.kind==='g'&&!u.d.struct&&u.x>WORLD-BW-640))hint('line','肉の壁は壊すまで通れません。レールガン・ミサイル車・対装甲兵で崩しましょう');
 }
 function update(dt){
  S.t+=dt;S.msgT-=dt;tips();S.shake*=Math.pow(.015,dt);S.flash=Math.max(0,S.flash-dt*1.4);
@@ -414,15 +420,15 @@ function update(dt){
  for(const k in S.scd)S.scd[k]=Math.max(0,S.scd[k]-dt);
  S.rep=Math.max(0,S.rep-dt);
  for(const k of ORDER)if(AUTO[k])buy(k);
- S.elvT-=dt;if(S.elvT<=0&&S.elv<Math.min(5,1+S.stage)){S.elv++;S.elvT=120;msg('敵部隊が強化された','敵 ★'+S.elv,1.6)}
+ S.elvT-=dt;if(S.elvT<=0&&S.elv<Math.min(5,1+S.stage)){S.elv++;S.elvT=120;msg('ノクスが進化した','敵 ★'+S.elv,1.6)}
  if(S.eMoney>=U[S.eNext].cost&&army(E)<CAP){S.eMoney-=U[S.eNext].cost;spawn(S.eNext,E);pickNext()}
- if(!S.boss&&(S.eb.hp<S.eb.max*.6||ownCnt(E)<=1)){S.boss=true;spawn('boss',E);spawn('inf',E);spawn('rkt',E);msg('巨大ローバー ゴリアテ出現','精密ミサイルで仕留めろ',3);say('boss',CH.boss.l[0],5,1)}
+ if(!S.boss&&(S.eb.hp<S.eb.max*.6||ownCnt(E)<=1)){S.boss=true;spawn('boss',E);spawn('inf',E);spawn('rkt',E);msg('女王マザー出現','精密ミサイルで仕留めろ',3);say('boss',CH.boss.l[0],5,1)}
  if(S.stage>=2)S.eAirT-=dt;if(S.eAirT<=0){S.eAirT=Math.max(45,85-S.stage*5);let bx=0,bc=0;
   for(const u of S.units)if(u.side===P&&u.d.kind==='g'&&u.x>BW+220){let c=0;for(const o of S.units)if(o.side===P&&o.d.kind==='g'&&Math.abs(o.x-u.x)<120)c++;if(c>bc){bc=c;bx=u.x}}
-  if(bc>=4){S.warn2={x:bx,t:1.6};meteor(bx,E,200,300*(1+.14*(S.stage-1)),1.4);msg('敵の隕石攻撃！','部隊を散らせ',1.8);SFX.alarm()}}
+  if(bc>=4){S.warn2={x:bx,t:1.6};meteor(bx,E,200,300*(1+.14*(S.stage-1)),1.4);msg('胞子の雨が来る！','部隊を散らせ',1.8);SFX.alarm()}}
  S.eBuildT-=dt;if(S.eBuildT<=0){S.eBuildT=22;const f=frontPt(E);if(f!=null){const near=t=>S.units.some(u=>u.side===E&&u.type===t&&Math.abs(u.x-f)<200);
   if(!near('trench')&&S.eMoney>=200){S.eMoney-=200;spawn('trench',E,f-110)}else if(S.stage>=2&&!near('tower')&&S.eMoney>=400){S.eMoney-=400;spawn('tower',E,f+60)}}}
- S.eStrikeT-=dt;if(S.eStrikeT<=0&&!S.warn){S.warn={x:front(),t:1.8};S.eStrikeT=Math.max(22,44-S.stage*3);msg('敵の砲撃！','',1.4);SFX.alarm()}
+ S.eStrikeT-=dt;if(S.eStrikeT<=0&&!S.warn){S.warn={x:front(),t:1.8};S.eStrikeT=Math.max(22,44-S.stage*3);msg('酸の雨が来る！','',1.4);SFX.alarm()}
  if(S.warn){S.warn.t-=dt;if(S.warn.t<=0){SFX.whistle(S.warn.x,.45);SFX.whistle(S.warn.x-40,.75);barrage(S.warn.x,E,5,90,200*(1+.14*(S.stage-1)));S.warn=null}}
  if(S.warn2){S.warn2.t-=dt;if(S.warn2.t<=0)S.warn2=null}
  const tr=S.units.filter(t=>t.type==='trench'||t.type==='line'),blk=S.units.filter(t=>t.d.block),HL=holdLine();
@@ -487,7 +493,7 @@ function update(dt){
   if(u.side===P&&!u.d.struct)S.lost++;
   const kl=u.lh;if(kl&&kl.hp>0&&!kl.d.struct){kl.kills=(kl.kills||0)+1;const r=kl.kills>=8?2:kl.kills>=3?1:0;
    if(r>(kl.rank||0)){kl.rank=r;kl.dm*=1.15;kl.max*=1.1;kl.hp=Math.min(kl.max,kl.hp+kl.max*.3);fx({k:'txt',x:kl.x,y:(kl.d.kind==='a'?kl.y:kl.gy)-46,s:r===2?'エース':'ベテラン',col:kl.side===P?'#ffffff':'#FF6A60',T:1.8});if(kl.side===P){if(TIPS.vet)say(kl.type,CH[kl.type].v,4);hint('vet','敵を倒した部隊はベテラン（★）、エースへ昇進して強くなります。生き残らせてくださいね')}}}
-  if(u.side===E){S.money+=u.d.struct?100:Math.round(u.d.cost*.3);S.kills++;if(u.type==='boss'){msg('ゴリアテ 撃破','',2);say('boss',CH.boss.v,4,1)}}
+  if(u.side===E){S.money+=u.d.struct?100:Math.round(u.d.cost*.3);S.kills++;if(u.type==='boss'){msg('女王マザー 撃破','',2);say('boss',CH.boss.v,4,1)}}
   if(u.d.kind==='a'){S.falls.push({type:u.type,side:u.side,x:u.x,y:u.y,vx:u.d.fly?u.fd*140:u.side*40,fd:u.fd,vy:-20,rot:0});explode(u.x,u.y,18,1)}
   else if(u.d.struct){explode(u.x,u.gy-(u.type==='tower'?40:6),28);if(u.type==='tower')explode(u.x,u.gy-8,18)}
   else if(u.d.veh){explode(u.x,u.gy-12,u.type==='boss'?40:26);S.wrecks.push({type:u.type,side:u.side,x:u.x,gy:u.gy,aim:u.aim,t:0,tilt:u.tilt})}
@@ -643,9 +649,120 @@ function su25(c,u){
  c.beginPath();c.ellipse(1.2*M,.05*M,2.8*M,.55*M,0,0,7);c.fill();Rc(c,-7.6,.42,-5.6,.62);Rc(c,-1.8,-.1,1.6,.14);
  for(const x of[-1.2,0,1.0])c.beginPath(),c.ellipse(x*M,.42*M,.6*M,.15*M,0,0,7),c.fill();
 }
+/* ---------- エイリアン「ノクス」の影絵（右向き・1m=10） ---------- */
+function Eo(c,x,y,rx,ry,r){c.beginPath();c.ellipse(x*M,-y*M,rx*M,ry*M,-(r||0),0,7);c.fill()}
+function Q(c,pts){c.beginPath();c.moveTo(pts[0]*M,-pts[1]*M);for(let i=2;i<pts.length;i+=4)c.quadraticCurveTo(pts[i]*M,-pts[i+1]*M,pts[i+2]*M,-pts[i+3]*M);c.closePath();c.fill()}
+function xInf(c,u){
+ const mov=!!u.mov,s=mov?Math.sin((u.walk||0)*2.6):0;c.lineCap='round';c.lineJoin='round';
+ for(const q of[s,-s])L(c,.12,[-.02,.85,.3+q*.18,.5,-.02+q*.3,.22,.12+q*.3,0]);
+ F(c,[-.1,.78,-.85,.5,-.95,.55,-.2,1.0]);
+ Eo(c,.02,1.05,.34,.21,.45);Eo(c,.36,1.36,.2,.12,-.15);
+ F(c,[.15,1.42,-.05,1.78,.3,1.5]);F(c,[.0,1.3,-.25,1.62,.12,1.38]);
+ L(c,.05,[.5,1.32,.6,1.2,.66,1.24]);
+ L(c,.08,[.12,1.15,.38,1.18]);F(c,[.28,1.25,.86,1.37,.86,1.3,.3,1.12]);
+ cutOn(c);C(c,.42,1.4,.04);cutOff(c);
+}
+function xRkt(c,u){
+ const mov=!!u.mov,s=mov?Math.sin((u.walk||0)*2.6):0,h=mov?0:-.35;c.lineCap='round';c.lineJoin='round';
+ for(const[x,q]of[[.42,s],[-.5,-s],[.22,-s],[-.3,s]])L(c,.1,[x,.6+h*.4,x+.18+q*.12,.34+h*.3,x+.05+q*.25,0]);
+ Eo(c,-.05,.72+h*.45,.62,.22,.08);F(c,[-.6,.7+h*.45,-1.0,.5+h*.3,-.95,.62+h*.4]);
+ Eo(c,-.25,1.0+h*.5,.3,.24,.2);
+ F(c,[.3,.78+h*.45,.52,1.25+h,.76,1.55+h,.8,1.42+h,.56,1.0+h*.5]);Eo(c,.62,1.5+h,.2,.11,-.15);F(c,[.72,1.44+h,.92,1.38+h,.74,1.52+h]);
+ cutOn(c);C(c,-.32,1.06+h*.5,.06);C(c,-.15,.95+h*.5,.045);C(c,.6,1.54+h,.035);cutOff(c);
+}
+function xTank(c,u){
+ const w=u.walk||0;c.lineCap='round';c.lineJoin='round';
+ for(let i=0;i<4;i++){const x=-2.4+i*1.5,p=Math.sin(w*2+i*1.7)*.3;L(c,.24,[x,1.2,x-.5+p,1.9,x-.9+p,.05]);L(c,.2,[x+.4,1.1,x+.9-p,1.6,x+1.1-p,.05])}
+ Q(c,[-3.7,1.1,-3.8,2.4,-2.0,2.9,0,3.2,1.9,2.8,3.3,2.4,3.1,1.3,1.0,.7,-3.7,1.1]);
+ for(const x of[-2.6,-1.4,-.2,1.0])F(c,[x-.3,2.85+(x>-.5?.15:0),x,3.5,x+.3,2.9]);
+ L(c,.07,[2.4,2.5,2.6,3.2]);L(c,.07,[2.0,2.6,2.0,3.3]);C(c,2.6,3.25,.14);C(c,2.0,3.35,.12);
+ gun(c,1.5,1.92,u.aim||0,4.5,.36,(u.rec||0)*4,c=>{c.beginPath();c.moveTo(28,-2);c.quadraticCurveTo(40,-9,47,-3);c.lineTo(40,-3);c.closePath();c.fill();c.beginPath();c.moveTo(28,2);c.quadraticCurveTo(40,9,47,3);c.lineTo(40,3);c.closePath();c.fill()});
+ cutOn(c);c.lineWidth=.08*M;c.beginPath();c.arc(-.6*M,-1.2*M,1.6*M,-2.4,-.7);c.stroke();cutOff(c);
+}
+function xAA(c,u,t){
+ const w=u.walk||0;c.lineCap='round';c.lineJoin='round';
+ for(let i=0;i<3;i++){const x=-2.2+i*1.6,p=Math.sin(w*2.2+i*2)*.3;L(c,.16,[x,1.0,x+.3+p,.6,x+p,.02]);L(c,.16,[x+.5,1.0,x+.8-p,.6,x+.6-p,.02])}
+ Eo(c,-.4,1.55,3.0,.95,0);Eo(c,2.4,1.55,.75,.55,.15);
+ cutOn(c);c.lineWidth=.07*M;c.beginPath();c.moveTo(-.6*M,-2.5*M);c.lineTo(-.6*M,-.7*M);c.stroke();C(c,2.8,1.75,.08);cutOff(c);
+ const a=u.aim??-.6;for(const o of[-.12,.14]){gun(c,1.6,2.05+o,a,2.1,.12,(u.rec||0)*1.5,c=>{c.beginPath();c.arc(21,0,2.2,0,7);c.fill()})}
+ const sw=Math.sin(t*3)*.25;L(c,.05,[2.7,2.0,2.4,3.0+sw,1.6,3.6+sw]);
+}
+function xArt(c,u){
+ const w=u.walk||0,q=Math.sin(w*1.4)*.12;
+ Q(c,[-3.8,.0,-3.6,1.1+q,-2.0,1.5,-.4,2.0-q,1.2,2.2,2.6,2.4,3.4,1.6,3.6,.2,3.6,0,0,0,-3.8,0]);
+ L(c,.08,[2.9,2.0,3.2,2.9]);L(c,.08,[2.5,2.2,2.6,3.0]);C(c,3.2,2.95,.15);C(c,2.6,3.05,.12);
+ gun(c,1.9,2.35,u.aim??-.5,6.8,.34,(u.rec||0)*6,c=>{c.beginPath();c.arc(66,0,3.6,0,7);c.fill();c.beginPath();c.arc(24,0,4,0,7);c.fill()});
+ cutOn(c);for(let i=0;i<5;i++)C(c,-2.8+i*1.2,.9+Math.sin(i)*.2,.14);cutOff(c);
+}
+function xJelly(c,u,t){
+ c.lineCap='round';
+ Q(c,[-3.2,1.0,-3.4,3.4,0,3.9,3.0,3.6,3.2,1.0,0,.6,-3.2,1.0]);
+ for(let i=0;i<7;i++){const x=-2.6+i*.85,p=Math.sin(t*3+i*.9)*.35;L(c,.11,[x,1.0,x+p,-.3,x-p*.6,-1.4,x+p*.4,-2.2])}
+ L(c,.2,[1.8,1.1,3.2,.6,4.7,.2]);F(c,[4.4,.45,5.1,.15,4.4,-.1]);
+ cutOn(c);for(const[x,y,r]of[[-1.4,2.6,.35],[.2,3.0,.28],[1.5,2.5,.32],[-.3,2.0,.22]])C(c,x,y,r);cutOff(c);
+}
+function xSpore(c,u){
+ const w=u.walk||0;c.lineCap='round';c.lineJoin='round';
+ for(let i=0;i<4;i++){const x=-4.4+i*2.8,p=Math.sin(w*1.6+i*1.5)*.35;L(c,.38,[x,1.4,x+.4+p,.7,x+p,.02])}
+ Q(c,[-5.9,1.2,-6.2,2.4,-4.0,2.6,0,2.8,3.6,2.6,5.6,2.4,6.0,1.4,0,.9,-5.9,1.2]);
+ Eo(c,5.6,1.9,.9,.6,.1);F(c,[5.9,1.5,6.9,1.3,6.2,1.9]);
+ c.save();c.translate(-5.2*M,-2.0*M);c.rotate(u.aim??-.08);for(let i=0;i<7;i++){c.beginPath();c.arc(8+i*10.5,-5,4.6+(i%2),0,7);c.fill()}c.fillRect(0,-3,76,4);c.restore();
+ cutOn(c);C(c,5.9,2.0,.09);cutOff(c);
+}
+function xManta(c,u,t){
+ const fl=Math.sin(t*4)*.25;
+ Q(c,[8.2,.1,5.0,2.2+fl,-2.0,2.4+fl,-5.5,1.3,-6.5,.2,-5.5,-.9,-2.0,-1.3-fl,4.0,-.8,8.2,.1]);
+ F(c,[8.2,.1,8.8,.7,7.4,.5]);F(c,[8.2,.0,8.8,-.5,7.4,-.3]);
+ c.lineCap='round';L(c,.12,[-6.2,.2,-9,.5+fl,-12.5,.2]);
+ cutOn(c);C(c,6.6,.35,.1);for(let i=0;i<4;i++)Rc(c,3.8-i*.6,-.25,4.0-i*.6,.25);cutOff(c);
+}
+function xQueen(c,u,t){
+ const w=u.walk||0;c.lineCap='round';c.lineJoin='round';
+ for(let i=0;i<5;i++){const x=-3.6+i*1.8,p=Math.sin(w*1.5+i*1.3)*.3;L(c,.3,[x,1.6,x-.6+p,2.6,x-1.1+p,.03])}
+ Q(c,[-4.6,1.4,-5.2,3.4,-2.6,4.4,0,4.6,2.6,4.2,4.0,3.2,4.2,1.6,0,1.0,-4.6,1.4]);
+ Q(c,[3.4,2.6,4.4,4.6,5.6,4.4,6.2,3.0,5.8,2.2,4.4,2.0,3.4,2.6]);
+ for(const[x,h]of[[4.6,5.6],[5.2,5.9],[5.8,5.5],[-3.6,5.2],[-2.2,5.6],[-.8,5.4]])F(c,[x-.25,h-1.2,x,h,x+.25,h-1.2]);
+ L(c,.1,[6.1,2.8,7.0,2.4,7.4,2.6]);L(c,.1,[6.0,2.4,6.8,1.8,7.3,1.9]);
+ gun(c,-1.2,2.1,u.aim??-.4,5.8,.5,(u.rec||0)*4,c=>{for(let i=0;i<5;i++){c.beginPath();c.arc(10+i*10,-4,4.4,0,7);c.fill()}});
+ cutOn(c);for(const[x,y]of[[5.0,3.6],[5.5,3.3],[5.9,3.6]])C(c,x,y,.13);cutOff(c);
+}
+function xSpire(c,t){
+ Q(c,[-1.6,0,-1.0,2.4,-.6,4.6,-.4,6.6,0,7.6,.5,6.4,.7,4.4,1.1,2.2,1.6,0,0,-.2,-1.6,0]);
+ for(const y of[1.6,3.2,4.8])F(c,[.7,y,1.4,y+.8,.6,y+.5]);
+ c.lineCap='round';L(c,.3,[.4,5.9,1.9,5.9]);C(c,2.1,5.9,.32);
+ cutOn(c);C(c,2.15,5.9,.12);cutOff(c);
+}
+function xNest(c){
+ Q(c,[-2.0,0,-1.8,1.2,-.4,1.5,.8,1.5,1.9,.9,2.2,.4,2.1,0]);
+ c.lineCap='round';L(c,.32,[.4,1.0,1.5,1.3]);C(c,1.55,1.3,.22);
+ cutOn(c);C(c,-1.0,.7,.18);C(c,-.3,.95,.14);C(c,.5,.5,.16);cutOff(c);
+}
+function xWall(c,t){
+ Q(c,[-12,0,-12.6,1.8,-10,2.6,-6,2.9,-2,3.3,2,3.0,5.5,3.2,7.2,2.2,7.0,0,0,0,-12,0]);
+ for(let i=0;i<9;i++){const x=-10.6+i*2.0;F(c,[x,2.4+(i%2)*.4,x+.5,3.8+(i%3)*.3,x+1.0,2.5])}
+ for(const x of[-1.8,6.2]){c.lineCap='round';L(c,.4,[x,2.8,x,3.4]);C(c,x,3.4,.45)}
+ for(let i=0;i<5;i++){const x=7.8+i*.55;F(c,[x,0,x+.25,1.2-(i%2)*.3,x+.5,0])}
+ c.lineCap='round';for(let i=0;i<3;i++){const x=10.4+i*.8,p=Math.sin(t*2+i)*.2;L(c,.09,[x,0,x+p,.7,x-p*.5,1.2])}
+ cutOn(c);for(const x of[-1.8,6.2])C(c,x,3.4,.16);for(let i=0;i<6;i++)Eo(c,-10+i*2.8,1.4,.35,.22,0);cutOff(c);
+}
+function xBurrow(c){
+ Q(c,[2.2,0,2.5,.8,3.4,1.0,4.3,.7,4.5,0,3.3,-.1,2.2,0]);Q(c,[-4.5,0,-4.2,.6,-3.2,.8,-2.4,.4,-2.2,0,-3.3,-.1,-4.5,0]);
+ c.lineCap='round';L(c,.08,[4.6,0,4.9,.9,4.7,1.3]);L(c,.08,[-4.6,0,-4.9,.7]);
+}
+const XA={inf:xInf,rkt:xRkt,tank:xTank,aa:xAA,art:xArt,heli:xJelly,mlrs:xSpore,jet:xManta,boss:xQueen,tower:xSpire,at:xNest,line:xWall,trench:xBurrow};
+function drawHive(c,b){
+ const t=S?S.t:0;
+ c.beginPath();c.moveTo(-12,0);c.quadraticCurveTo(-14,-70,10,-96);c.quadraticCurveTo(30,-120,52,-92);c.quadraticCurveTo(80,-80,96,-60);c.quadraticCurveTo(BW-4,-36,BW+4,0);c.closePath();c.fill();
+ for(const[x,h,w]of[[6,150,9],[26,128,7],[44,112,6],[-4,118,6]]){c.beginPath();c.moveTo(x-w,-80);c.quadraticCurveTo(x-w*.4,-h*.8,x,-h);c.quadraticCurveTo(x+w*.4,-h*.8,x+w,-80);c.fill()}
+ c.lineWidth=2.4;c.lineCap='round';for(let i=0;i<4;i++){const x=BW-10+i*6,p=Math.sin(t*2+i)*4;c.beginPath();c.moveTo(x,0);c.quadraticCurveTo(x+6+p,-10,x+2,-22-i*3);c.stroke()}
+ c.save();c.translate(66,-76);c.save();c.rotate(b.aim||0);c.fillRect(4-(b.rec||0)*5,-4,30,8);c.beginPath();c.arc(34-(b.rec||0)*5,0,6,0,7);c.fill();c.restore();
+ c.beginPath();c.ellipse(0,0,18,13,0,0,7);c.fill();c.restore();
+ cutOn(c);c.beginPath();c.ellipse(66,-76,6,4,0,0,7);c.fill();for(const[x,y,r]of[[20,-40,8],[44,-30,6],[78,-34,7],[32,-62,5]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}cutOff(c);
+}
 function drawUnit(c,type,pk,u,t){
  const side=pk==='w'?(u.side||1):+pk,east=side<0;c.save();c.scale(u.face||(pk==='w'&&u.fd)||side,1);
- if(type==='inf'||type==='rkt')soldier(c,u,east,type==='rkt');
+ if((east||type==='boss')&&XA[type]){const f=XA[type];f(c,type==='tower'||type==='line'?t:u,t)}
+ else if(type==='inf'||type==='rkt')soldier(c,u,east,type==='rkt');
  else if(type==='tank')east?t90(c,u):abrams(c,u);
  else if(type==='aa')east?shilka(c,u,t):gepard(c,u,t);
  else if(type==='art')east?msta(c,u):m109(c,u);
@@ -662,6 +779,7 @@ function poly(c,pts){c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.len
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()}
 function drawBase(c,side,b,lv,ox,oy){
  c.save();c.translate(ox,oy);c.scale(side,1);c.fillStyle='#000000';c.strokeStyle='#000000';
+ if(side<0){drawHive(c,b);c.restore();return}
  c.lineWidth=1.6;c.beginPath();c.moveTo(18,-60);c.lineTo(18,-158);c.moveTo(26,-60);c.lineTo(26,-150);for(let y=-62;y>-150;y-=10){c.moveTo(18,y);c.lineTo(26,y-10)}c.stroke();
  poly(c,[-12,0,BW+2,0,BW-16,-60,BW-30,-66,-12,-80]);
  for(let r=0;r<2;r++)for(let i=0;i<5;i++){c.beginPath();c.ellipse(BW-14+i*10+r*5,-4-r*7,6,4,0,0,7);c.fill()}
@@ -759,7 +877,7 @@ function draw(){
  for(const u of S.units)if(vis(u)&&u.hp<u.max){const w=u.type==='boss'?70:u.type==='line'?120:clamp(u.d.w*.6,16,60),hb={inf:22,rkt:22,tank:32,aa:42,art:38,mlrs:36,boss:44,tower:82,trench:16,at:26,line:44}[u.type]||0,y=u.d.kind==='a'?u.y-36:u.gy-hb;
   ctx.fillStyle='#000000bb';ctx.fillRect(u.x-w/2-1,y-1,w+2,4);ctx.fillStyle=u.side===P?'#f2f2f2':'#FF3B30';ctx.fillRect(u.x-w/2,y,w*u.hp/u.max,2)}
  ctx.strokeStyle='#c5c5c5';ctx.lineWidth=1.6;for(const u of us)if(u.rank){const hb={inf:22,rkt:22,tank:32,aa:42,art:38,mlrs:36}[u.type]||30,y=(u.d.kind==='a'?u.y-36:u.gy-hb)-6;for(let i=0;i<u.rank;i++){ctx.beginPath();ctx.moveTo(u.x-4,y-i*4+3);ctx.lineTo(u.x,y-i*4);ctx.lineTo(u.x+4,y-i*4+3);ctx.stroke()}}
- ctx.globalCompositeOperation='lighter';for(const u of us)if(u.type==='heli'){const fx2=u.x-u.face*3,fl=10+Math.sin(S.t*40+u.ln)*3,g=ctx.createLinearGradient(0,u.y+4,0,u.y+4+fl);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fx2-4,u.y+4);ctx.lineTo(fx2+4,u.y+4);ctx.lineTo(fx2,u.y+4+fl);ctx.fill()}
+ ctx.globalCompositeOperation='lighter';for(const u of us)if(u.type==='heli'&&u.side===P){const fx2=u.x-u.face*3,fl=10+Math.sin(S.t*40+u.ln)*3,g=ctx.createLinearGradient(0,u.y+4,0,u.y+4+fl);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fx2-4,u.y+4);ctx.lineTo(fx2+4,u.y+4);ctx.lineTo(fx2,u.y+4+fl);ctx.fill()}
  for(const z of S.zones)if(z.laser&&z.bx!=null){const g=gyAt(z.bx),a=Math.min(1,z.t);for(const[w,al]of[[14,.18],[6,.4],[2.2,1]]){ctx.strokeStyle=`rgba(255, 59,48,${al*a})`;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(z.bx-120,-260);ctx.lineTo(z.bx,g);ctx.stroke()}
   const rg=ctx.createRadialGradient(z.bx,g,0,z.bx,g,40);rg.addColorStop(0,`rgba(255, 90,80,${.7*a})`);rg.addColorStop(1,'rgba(255, 59,48,0)');ctx.fillStyle=rg;ctx.fillRect(z.bx-40,g-40,80,60)}
  ctx.globalCompositeOperation='source-over';
@@ -796,8 +914,8 @@ function draw(){
   if(isB){const d=U[S.mode.k],g=gyAt(x),h=S.mode.k==='tower'?78:S.mode.k==='line'?36:S.mode.k==='at'?22:12;ctx.strokeStyle=col;ctx.setLineDash([5,4]);ctx.strokeRect(x-d.w/2,g-h,d.w,h);ctx.setLineDash([]);ctx.fillStyle=col;ctx.fillText(ok?d.n:'建設不可',x,g-h-8)}
   else ret(x,SUP[S.mode.k].r,col,ok?SUP[S.mode.k].n:'防空圏');
  }
- if(S.warn&&Math.sin(S.t*20)>-.2)ret(S.warn.x,90,'#FF3B30','敵砲撃');
- if(S.warn2&&Math.sin(S.t*20)>-.2)ret(S.warn2.x,200,'#FF3B30','隕石');
+ if(S.warn&&Math.sin(S.t*20)>-.2)ret(S.warn.x,90,'#FF3B30','酸の雨');
+ if(S.warn2&&Math.sin(S.t*20)>-.2)ret(S.warn2.x,200,'#FF3B30','胞子');
  ctx.setTransform(1,0,0,1,0,0);
  if(0){const mg=ctx.createLinearGradient(0,0,0,cv.height);mg.addColorStop(0,`rgba(218,218,218,${TH.mist*1.4})`);mg.addColorStop(.7,`rgba(218,218,218,${TH.mist})`);mg.addColorStop(1,'rgba(218,218,218,0)');ctx.fillStyle=mg;ctx.fillRect(0,0,cv.width,cv.height)}
  const vg=ctx.createRadialGradient(cv.width/2,cv.height*.55,cv.height*.4,cv.width/2,cv.height*.55,cv.width*.7);vg.addColorStop(0,'#00000000');vg.addColorStop(1,'#000000aa');ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
@@ -976,21 +1094,25 @@ function setMusic(){if(!AU.mg)return;const t=AU.ctx.currentTime,g=!paused;
 
 /* ---------- 隊員（キャラクター）と通信 ---------- */
 const CH={
- op:{n:'ツキミ',role:'管制官',age:'22さい',p:'基地から中隊に指示を出すオペレーター。いつも丁寧語。実は月生まれで、黒月軍に幼なじみがいる。',l:['作戦開始です。'],v:'',f:{hair:.25,hs:'long',eye:'calm',mouth:'smile',mark:'headset',helm:0}},
+ op:{n:'ツキミ',role:'管制官',age:'22さい',p:'基地から中隊に指示を出すオペレーター。いつも丁寧語。月生まれで、ノクスの鳴き声を少しだけ聞き分けられる。',l:['作戦開始です。'],v:'',f:{hair:.25,hs:'long',eye:'calm',mouth:'smile',mark:'headset',helm:0}},
  inf:{n:'ハル',role:'月面歩兵',age:'18さい',p:'中隊いちばんの新入り。足が速くて元気いっぱい。夢は地球に帰ってラーメンを食べること。',l:['ハル、いきます！','走るのは任せて！','いってきまーす！'],v:'やった！ちょっとは役に立てたかな？',f:{hair:.35,hs:'bang',eye:'big',mouth:'open',mark:'',helm:.82}},
- rkt:{n:'ゴウ',role:'対装甲兵',age:'29さい',p:'無口な大男。戦車を一発で止める腕前。ハルの面倒をこっそり見ている。好物は宇宙食のおはぎ。',l:['……装甲は任せろ。','……行く。','……撃つ。'],v:'……悪くない。',f:{hair:.15,hs:'short',eye:'sharp',mouth:'flat',mark:'scar',helm:.62}},
+ rkt:{n:'ゴウ',role:'対装甲兵',age:'29さい',p:'無口な大男。カラパスの甲羅を一発で焼き切る腕前。ハルの面倒をこっそり見ている。好物は宇宙食のおはぎ。',l:['……装甲は任せろ。','……行く。','……撃つ。'],v:'……悪くない。',f:{hair:.15,hs:'short',eye:'sharp',mouth:'flat',mark:'scar',helm:.62}},
  tank:{n:'ミナミ',role:'戦車長',age:'31さい',p:'第7中隊の副隊長。姉御肌で、部下を絶対に見捨てない。戦車「ルナタイガー」に名前をつけてかわいがっている。',l:['前線はアタシが支える！','戦車隊、前へ！','タイガー、いくよ！'],v:'見たか！これが第7中隊だ！',f:{hair:.6,hs:'pony',eye:'sharp',mouth:'grin',mark:'',helm:.9,stripe:1}},
- aa:{n:'シオン',role:'迎撃手',age:'16さい',p:'飛び級で入隊した天才。計算でビームの軌道を読む。口数は少ないが、負けずぎらい。',l:['空の敵は全部落とす。計算済み。','迎撃システム、起動。','照準、ロック。'],v:'予測どおり。',f:{hair:.9,hs:'bob',eye:'glass',mouth:'flat',mark:'',helm:.75}},
+ aa:{n:'シオン',role:'迎撃手',age:'16さい',p:'飛び級で入隊した天才。計算で浮遊クラゲの動きを読む。口数は少ないが、負けずぎらい。',l:['空の敵は全部落とす。計算済み。','迎撃システム、起動。','照準、ロック。'],v:'予測どおり。',f:{hair:.9,hs:'bob',eye:'glass',mouth:'flat',mark:'',helm:.75}},
  art:{n:'ドク',role:'レールガン砲手',age:'58さい',p:'中隊最年長。元は月面鉱山の技師で、レールガンを自分で改造した。孫の写真をいつも持ち歩いている。',l:['ふぉっふぉ、遠くから失礼するよ。','照準よし。撃てぇ。','年寄りは後ろから、じゃ。'],v:'まだまだ若いもんには負けんよ。',f:{hair:1,hs:'bald',eye:'calm',mouth:'smile',mark:'beard',helm:.55}},
  heli:{n:'レイ',role:'ランダー乗り',age:'24さい',p:'お調子者のパイロット。低重力でのアクロバット飛行が得意。よくミナミに怒られている。',l:['ひゃっほー！空はオレの庭！','降下ポイント、どこでもOK！','レイ様のお通りだ！'],v:'見てた？今のオレ、最高だったろ！',f:{hair:.45,hs:'spike',eye:'big',mouth:'grin',mark:'band',helm:.7}},
  mlrs:{n:'カエデ',role:'ミサイル車',age:'20さい',p:'花火が大好きな整備士あがり。12連ミサイルの光を「月の花火」と呼ぶ。のんびり屋。',l:['花火の時間だよ〜！','12連発、いっくよー！','きれいに咲いてね〜。'],v:'たまや〜！',f:{hair:.7,hs:'long',eye:'calm',mouth:'open',mark:'',helm:.8}},
  jet:{n:'ソラ',role:'軌道攻撃機',age:'27さい',p:'地球連合のエース。無敗の記録を持つが、本人はあまり気にしていない。紅茶にうるさい。',l:['ソラ、出る。','軌道上から失礼。','一撃で終わらせる。'],v:'……任務完了。',f:{hair:.05,hs:'side',eye:'sharp',mouth:'smirk',mark:'',helm:.95,stripe:1}},
- boss:{n:'ヴォルク',role:'黒月軍 将軍',age:'46さい',p:'月の独立をかかげる黒月軍の将軍。巨大ローバー「ゴリアテ」で自ら前線に出る。月で生まれ、月で育った。',l:['我が「黒い月」に逆らうか、地球の犬どもめ！'],v:'ぐっ……月は、渡さん……！',foe:1,f:{hair:.1,hs:'short',eye:'patch',mouth:'flat',mark:'scar',helm:.2,stripe:1}}
+ boss:{n:'マザー',role:'ノクスの女王',age:'年齢不明',p:'エイリアン「ノクス」の群れの母。月の地下深くで眠っていたが、ルナイトを掘られて目をさました。',l:['……ギ……ギギ……イシ……ワレラノ……'],v:'……ギ……ャア……ア……',foe:1,f:{hair:.1,hs:'short',eye:'patch',mouth:'flat',mark:'scar',helm:.2,stripe:1}}
 };
-const OPL=['静かの海に到着しました。黒月軍の基地は東です。','夜間作戦です。地球の明かりだけが頼りですね。','南極クレーター地帯。ルナイト鉱山はこの先です。'];
+const OPL=['静かの海に到着しました。ノクスの巣は東です。','夜間作戦です。地球の明かりだけが頼りですね。','南極クレーター地帯。ルナイト鉱山を取りもどしましょう。'];
 function face(cn,id){
  const c=cn.getContext('2d'),f=CH[id].f,foe=CH[id].foe,s=cn.width/64,g=v=>{const n=Math.round(v*255).toString(16).padStart(2,'0');return'#'+n+n+n};
  c.setTransform(s,0,0,s,0,0);c.clearRect(0,0,64,64);c.fillStyle='#151515';c.fillRect(0,0,64,64);
+ if(id==='boss'){c.fillStyle='#2e2e2e';c.beginPath();c.moveTo(8,64);c.quadraticCurveTo(6,30,20,22);c.quadraticCurveTo(32,4,44,22);c.quadraticCurveTo(58,30,56,64);c.fill();
+  c.fillStyle='#454545';for(const[x,h]of[[16,4],[24,0],[32,-4],[40,0],[48,4]]){c.beginPath();c.moveTo(x-4,22);c.lineTo(x,h+6);c.lineTo(x+4,22);c.fill()}
+  c.fillStyle='#0a0a0a';c.beginPath();c.ellipse(32,40,15,11,0,0,7);c.fill();c.fillStyle='#FF3B30';for(const[x,y,r]of[[25,36,2.6],[32,33,3.2],[39,36,2.6],[28,42,1.8],[36,42,1.8]]){c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+  c.strokeStyle='#2e2e2e';c.lineWidth=2.4;c.lineCap='round';for(const x of[26,32,38]){c.beginPath();c.moveTo(x,48);c.quadraticCurveTo(x+(x-32)*.4,56,x+(x-32)*.2,62);c.stroke()}c.setTransform(1,0,0,1,0,0);return}
  c.strokeStyle='#ffffff10';c.lineWidth=1;for(let y=3;y<64;y+=4){c.beginPath();c.moveTo(0,y);c.lineTo(64,y);c.stroke()}
  c.fillStyle=g(f.helm*.55+.1);c.beginPath();c.ellipse(32,70,28,20,0,0,7);c.fill();c.fillStyle=g(.25);c.fillRect(21,49,22,6);
  if(f.mark==='headset'||!f.helm){
@@ -1038,17 +1160,72 @@ function say(id,text,dur,force){
 function chatter(k){const ch=CH[k];if(!ch||!S)return;if(!S.said[k]){S.said[k]=1;say(k,ch.l[0],3.5)}else if(R()<.3)say(k,ch.l[(Math.random()*ch.l.length)|0],3)}
 function roster(back){
  const ids=['op',...ORDER,'boss'];
- box.innerHTML=`<div class="k">ROSTER</div><h1 style="font-size:clamp(28px,5vw,40px)">隊員<em>名簿</em></h1><p>地球連合 第7月面中隊と、立ちはだかる黒月軍の将軍。</p><div class="arm">${ids.map(id=>{const c=CH[id],u=U[id];
+ box.innerHTML=`<div class="k">ROSTER</div><h1 style="font-size:clamp(28px,5vw,40px)">隊員<em>名簿</em></h1><p>地球連合 第7月面中隊と、ノクスの女王。</p><div class="arm">${ids.map(id=>{const c=CH[id],u=U[id];
   return `<div class="it" style="grid-template-columns:62px 1fr"><canvas width="124" height="124" data-f="${id}" style="height:62px;border-radius:4px"></canvas><div><b>${c.n}</b><span class="lvl">${c.age}</span><small>${c.role}${u&&id!=='boss'?' ・ '+u.n+'「'+u.m[0]+'」':''}</small><small>${c.p}</small><small style="color:${c.foe?'#FF6A60':'#e8e8e8'}">「${c.l[0]}」</small></div></div>`}).join('')}</div>`;
  for(const cn of box.querySelectorAll('canvas[data-f]'))face(cn,cn.dataset.f);
  const w=document.createElement('div');w.className='btns';const b=document.createElement('button');b.className='go';b.textContent='戻る';b.onclick=back;w.appendChild(b);box.appendChild(w);ov.hidden=false;paused=true;
 }
 const LORE=[
- ['2089年、月','月の裏側で、赤く光る鉱石「ルナイト」が見つかった。少しでとてつもないエネルギーを生むこの石を、だれもが欲しがった。'],
- ['ふたつの軍','地球の国々がまとまった「地球連合」と、月で生まれ育った人々の独立軍「黒月軍（こくげつぐん）」。月はだれのものか。答えの出ないまま、戦いが始まった。'],
- ['赤い光','どちらの軍もルナイトの力で兵器を動かす。だから月面のビームは、すべて赤い。灰色の世界で、赤だけが戦いの色だ。'],
- ['第7月面中隊','あなたが指揮するのは、寄せ集めの小さな中隊。新兵、老兵、天才少女、お調子者。数は少ないが、ひとりひとりが頼れる仲間だ。']];
+ ['2089年、月','月の地下で、赤く光る鉱石「ルナイト」が見つかった。ほんの少しでとてつもないエネルギーを生む石だ。人類は月に基地をつくり、掘りはじめた。'],
+ ['ノクス','ルナイトの鉱脈の奥から、それは現れた。ルナイトを食べて生きるエイリアン「ノクス」。群れで動き、体そのものが兵器になっている。採掘基地はひと晩で巣に変わった。'],
+ ['赤い光','人間の兵器も、ノクスの体も、ルナイトの力で動く。だから月面のビームはすべて赤い。灰色の世界で、赤だけが戦いの色だ。'],
+ ['第7月面中隊','あなたが指揮するのは、地球連合の寄せ集めの小さな中隊。新兵、老兵、天才少女、お調子者。ノクスの巣を一つずつつぶし、月を取りもどせ。']];
 function lore(back){show('<div class="k">WORLD</div><h1 style="font-size:clamp(28px,5vw,40px)">世界<em>観</em></h1>'+LORE.map(([h,t])=>`<p><b style="color:#ffffff">${h}</b><br>${t}</p>`).join(''),[['戻る',back]])}
+
+/* ---------- 兵器図鑑 ---------- */
+const WP={
+ inf:{f:'UNE-7 パルスライフル装備 月面歩兵',mk:'地球連合 第3工廠',sz:'全長0.9m ・ 3.1kg',arm:'ルナイト・パルス弾（連射）',crew:'1人',d:'宇宙服の上からでも扱える軽いライフル。反動がほとんどないので、低重力でも体がうしろへ飛ばされない。'},
+ rkt:{f:'PL-4 プラズマランチャー',mk:'地球連合 第3工廠',sz:'全長1.4m ・ 8.5kg',arm:'重プラズマ弾（1発ずつ装填）',crew:'1人',d:'カラパスの甲羅を焼き切るための高熱弾。撃つときは膝をつき、ブーツのアンカーで体を地面に固定する。'},
+ tank:{f:'MT-1 ルナタイガー',mk:'ヘリオス重工',sz:'全長7.6m ・ 32t（月面では5.3t分の重さ）',arm:'120mm ルナイト砲',crew:'3人',d:'低重力でもひっくり返らないよう、車体の底に重りを積んだ主力戦車。幅の広い履帯で、クレーターの砂にも沈まない。'},
+ aa:{f:'AL-3 アイギス',mk:'ヘリオス重工',sz:'全長6.9m ・ 24t',arm:'連装迎撃レーザー ・ 回転レーダー',crew:'2人',d:'空を飛ぶノクスを自動で追いかけて撃ち落とす迎撃車。上のアンテナがくるくる回って獲物をさがす。'},
+ art:{f:'RG-7 ロングボウ',mk:'ツクヨミ電機',sz:'全長8.1m ・ 30t',arm:'155mm 電磁レールガン',crew:'4人',d:'火薬を使わず、電気の力で弾を撃ち出す。空気のない月では弾がおそくならないので、とても遠くまで届く。'},
+ heli:{f:'LX-2 ホッパー',mk:'ツクヨミ電機',sz:'全長9m ・ 14t',arm:'30mm 機関砲 ・ 噴射エンジン4基',crew:'2人',d:'空気のない月ではプロペラが使えない。そこで着陸船に機関砲をつけ、噴射で浮かびながら戦えるようにした。'},
+ mlrs:{f:'MR-12 スターバースト',mk:'ヘリオス重工',sz:'全長7m ・ 28t',arm:'12連装 誘導ミサイル',crew:'3人',d:'12発のミサイルを一度に打ち上げ、ノクスの群れをまとめて焼きはらう。弾をこめ直すのに時間がかかる。'},
+ jet:{f:'OF-1 シルバーアロー',mk:'地球連合 宇宙軍',sz:'全長17m ・ 22t',arm:'30mm ガトリング',crew:'1人',d:'月のまわりの低い軌道を回る宇宙攻撃機。戦場の上を通るたびに急降下して地上を掃射する。'},
+ line:{f:'月面要塞線',mk:'第7中隊 工兵班',sz:'長さ26m ・ 高さ3.5m',arm:'機銃座2つ ・ 対装甲障害物',crew:'—',d:'コンクリートの壁と砲座、障害物をつないだ長い防衛線。壊されるまで敵の地上部隊を通さない。'},
+ tower:{f:'M-60 ガトリングタレット',mk:'地球連合 第3工廠',sz:'高さ7.5m',arm:'ガトリング機関砲',crew:'自動',d:'やぐらの上の自動機関砲。ドローンの群れや浮遊クラゲをなぎ払う。'},
+ at:{f:'ARC-9 対装甲砲台',mk:'ツクヨミ電機',sz:'高さ2m',arm:'誘導ミサイル',crew:'自動',d:'土のうで守られたミサイル台。遠くのカラパスを狙い撃ちする。'},
+ trench:{f:'クレーター壕',mk:'第7中隊 工兵班',sz:'幅9m',arm:'—',crew:'—',d:'小さなクレーターを掘り広げた壕。中にいる歩兵の被ダメージを65%減らす。'}
+};
+const AL={
+ inf:{n:'ドローン',sz:'体長1.7m',d:'ノクスの群れの兵隊。腕の器官から赤い酸の弾をとばす。一体ずつは弱いが、数が多い。',wk:'機銃 ・ 歩兵'},
+ rkt:{n:'スピッター',sz:'体長1.6m',d:'背中の袋に濃い酸をためて、戦車めがけて吐きかける。吐く前にしゃがみこむ。',wk:'レールガン ・ 歩兵'},
+ tank:{n:'カラパス',sz:'体長7m',d:'岩より硬い甲羅をもつカニ型の大型種。はさみの奥の器官からルナイトの弾を撃つ。',wk:'対装甲兵 ・ 対装甲砲台'},
+ aa:{n:'アンテナ',sz:'体長7m',d:'長い触角で空の獲物を感じとる甲虫型。触角の先からビームを連射して、空の機体を落とす。',wk:'地上の部隊すべて'},
+ art:{n:'モルタル',sz:'体長7.5m',d:'背中の長い管から、酸のかたまりを遠くへ打ち上げるナメクジ型。動きはとてもおそい。',wk:'戦車 ・ 攻撃機'},
+ heli:{n:'浮遊クラゲ',sz:'かさの直径6.5m',d:'体の中のガスで浮かぶ。前にのびた針の触手で、地上の部隊を刺しにくる。',wk:'迎撃レーザー車'},
+ mlrs:{n:'スポア',sz:'体長12m',d:'背中の胞子袋から、爆発する胞子を12個まとめて打ち上げる。近づかれると何もできない。',wk:'近づくこと ・ 空からの攻撃'},
+ jet:{n:'スカイレイ',sz:'翼長14m',d:'宇宙を泳ぐエイ型。戦場の上を往復しながら、トゲを撃ちこんでくる。',wk:'迎撃レーザー車'},
+ boss:{n:'女王マザー',sz:'体長12m',d:'ノクスの群れの母。背中の卵袋から、爆発する卵をまとめて撃ち出す。巣が追いつめられると地下から現れる。',wk:'精密ミサイル'},
+ line:{n:'肉の壁',sz:'長さ26m',d:'生きている壁。目玉のような器官から酸を撃ち、壊されるまで道をふさぐ。',wk:'レールガン ・ ミサイル車'},
+ tower:{n:'針の塔',sz:'高さ7.6m',d:'塔のてっぺんの目玉から、とがった針を連射する。',wk:'レールガン'},
+ at:{n:'酸の巣',sz:'幅4m',d:'地面にもりあがった巣。管から強い酸を撃って、戦車をとかす。',wk:'歩兵 ・ レールガン'},
+ trench:{n:'巣穴',sz:'幅9m',d:'ノクスが身をかくす穴。中にいるドローンは攻撃を受けにくい。',wk:'レールガン ・ ミサイル車'}
+};
+const ZORD=['inf','rkt','tank','aa','art','heli','mlrs','jet','line','tower','at','trench'];
+function bigSil(cn,k,side,rim,fill){
+ const o=document.createElement('canvas');o.width=900;o.height=500;const c=o.getContext('2d');c.translate(450,330);c.scale(2,2);c.fillStyle='#000';c.strokeStyle='#000';
+ drawUnit(c,k,String(side),{walk:.6,aim:k==='aa'?-.7:k==='art'?-.5:k==='boss'?-.4:-.08,mov:k!=='rkt',rec:0,side,face:1},.35);
+ const d=c.getImageData(0,0,900,500).data;let x0=900,y0=500,x1=0,y1=0;
+ for(let y=0;y<500;y+=2)for(let x=0;x<900;x+=2)if(d[(y*900+x)*4+3]>20){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ if(x1<=x0)return;const W2=cn.width,H2=cn.height,pad=W2*.06,sc=Math.min((W2-pad*2)/(x1-x0+2),(H2-pad*2)/(y1-y0+2)),w=(x1-x0+2)*sc,h=(y1-y0+2)*sc,dx=(W2-w)/2,dy=H2-pad-h;
+ const t=document.createElement('canvas');t.width=W2;t.height=H2;const tc=t.getContext('2d');tc.drawImage(o,x0-1,y0-1,x1-x0+2,y1-y0+2,dx,dy,w,h);
+ const g=cn.getContext('2d');g.clearRect(0,0,W2,H2);g.fillStyle='#ffffff10';g.fillRect(0,dy+h-1,W2,1);
+ tc.globalCompositeOperation='source-in';
+ if(rim){tc.fillStyle=rim;tc.fillRect(0,0,W2,H2);g.drawImage(t,2,-2)}
+ tc.fillStyle=fill;tc.fillRect(0,0,W2,H2);g.drawImage(t,0,0);
+}
+function zukan(back,tab){
+ tab=tab||'p';const foe=tab==='e',ks=foe?[...ZORD.slice(0,8),'boss',...ZORD.slice(8)]:ZORD;
+ box.innerHTML=`<div class="k">ARCHIVE</div><h1 style="font-size:clamp(28px,5vw,40px)">兵器<em>図鑑</em></h1>
+ <div class="btns" style="margin:6px 0 4px"><button class="go${foe?' sub':''}" data-tab="p">地球連合の兵器</button><button class="go${foe?'':' sub'}" data-tab="e">エイリアン「ノクス」</button></div>
+ <p>${foe?'ルナイトを食べて生きるエイリアン。体そのものが兵器になっている。強さは地球連合の兵器と同じくらい。':'第7月面中隊が使う兵器。名前・メーカーはすべて架空です。'}</p>
+ <div class="zk">${ks.map(k=>{const u=U[k];if(foe){const a=AL[k];return `<div class="zi foe"><canvas width="360" height="170" data-k="${k}"></canvas><div><b>${a.n}</b><small class="t">対応：${u.n}　${a.sz}</small><p>${a.d}</p><small class="w">弱点：${a.wk}</small></div></div>`}
+  const w=WP[k],ch=CH[k];return `<div class="zi"><canvas width="360" height="170" data-k="${k}"></canvas><div><b>${w.f}</b><small class="t">${u.n}　${w.mk}　${w.sz}</small><small>武装：${w.arm}　乗員：${w.crew}${ch?'　担当：'+ch.n:''}</small><p>${w.d}</p><small>耐久 ${u.hp} ・ 攻撃 ${u.dmg}${u.shot==='mlrs'?'×12':''} ・ 射程 ${u.rng}${u.spd?' ・ 速さ '+u.spd:''}</small></div></div>`}).join('')}</div>`;
+ for(const cn of box.querySelectorAll('canvas[data-k]'))foe?bigSil(cn,cn.dataset.k,-1,'#FF3B30','#3a3a3c'):bigSil(cn,cn.dataset.k,1,null,'#e4e4e4');
+ for(const b of box.querySelectorAll('[data-tab]'))b.onclick=()=>{zukan(back,b.dataset.tab);box.scrollTop=0};
+ const w=document.createElement('div');w.className='btns';const b=document.createElement('button');b.className='go';b.textContent='戻る';b.onclick=back;w.appendChild(b);box.appendChild(w);ov.hidden=false;paused=true;
+}
 
 /* ---------- UI ---------- */
 const cards={},bcards={},scards={};
@@ -1127,10 +1304,10 @@ function hide(){ov.hidden=true;paused=false;last=performance.now();auInit();appl
 const medalTag=()=>`<span class="medal">${SV.medals}</span>`;
 function title(){
  newGame(SV.stage);S.msgT=0;delete box.dataset.c;
- const btns=[['出撃する',()=>{newGame(SV.stage);hide()}],['隊員名簿',()=>roster(title),1],['兵器開発',()=>armory(title),1],['世界観',()=>lore(title),1],['音源クレジット',()=>credits(title),1]];
+ const btns=[['出撃する',()=>{newGame(SV.stage);hide()}],['隊員名簿',()=>roster(title),1],['兵器図鑑',()=>zukan(title),1],['兵器開発',()=>armory(title),1],['世界観',()=>lore(title),1],['音源クレジット',()=>credits(title),1]];
  if(SV.stage>1)btns.push(['最初から',()=>{if(!box.dataset.c){box.dataset.c=1;box.querySelector('.btns').lastChild.textContent='本当にリセット？ もう一度押す';return}SV={stage:1,medals:0,lv:{}};save();title()},1]);
  show(`<div class="k">前線突破 LUNAR FRONT ・ STAGE ${SV.stage}</div><h1>月面<em>戦線</em></h1>
- <p>舞台は月へ。地球連合「第7月面中隊」を指揮し、黒月軍の基地を落とせ。</p>
+ <p>舞台は月へ。地球連合「第7月面中隊」を指揮し、エイリアン「ノクス」の巣を破壊せよ。</p>
  <ul><li>拠点A〜Dを順番に占領。全拠点を取ると敵基地の防御が解け、攻撃できる</li><li>部隊は最大${CAP}。数が少ないぶん1体ずつが強く、じっくり戦える</li><li>出撃すると隊員から通信が入る。「隊員名簿」で仲間のプロフィールを確認</li><li>重力が小さい月面では、砂やがれきがふわっと舞う</li></ul>
  <p>所持勲章 ${medalTag()}</p>`,btns);
 }
@@ -1167,7 +1344,7 @@ const CREDITS=[
  ['BGM','War on Water tracks（yd）','CC0 1.0'],
  ['ランダー・戦車エンジン・レーザーなど','このゲーム内でWeb Audioにより合成','—']];
 function credits(back){show('<div class="k">CREDITS</div><h1 style="font-size:clamp(26px,5vw,38px)">音源<em>クレジット</em></h1><p>録音素材はすべてCC0（パブリックドメイン）です。表記は任意ですが、感謝を込めて記載します。</p><ul>'+CREDITS.map(c=>'<li><b>'+c[0]+'</b>：'+c[1]+'（'+c[2]+'）</li>').join('')+'</ul>',[['戻る',back]])}
-function pauseMenu(){show('<div class="k">PAUSED</div><h1>一時<em>停止</em></h1><p>兵器開発での強化は、次に出撃したときから反映されます。</p>',[['再開',hide],['隊員名簿',()=>roster(pauseMenu),1],['兵器開発',()=>armory(pauseMenu),1],['音源クレジット',()=>credits(pauseMenu),1],['タイトルへ',title,1]])}
+function pauseMenu(){show('<div class="k">PAUSED</div><h1>一時<em>停止</em></h1><p>兵器開発での強化は、次に出撃したときから反映されます。</p>',[['再開',hide],['隊員名簿',()=>roster(pauseMenu),1],['兵器図鑑',()=>zukan(pauseMenu),1],['兵器開発',()=>armory(pauseMenu),1],['音源クレジット',()=>credits(pauseMenu),1],['タイトルへ',title,1]])}
 $('pause').onclick=()=>{if(!S||S.over||!ov.hidden)return;pauseMenu()};
 $('zoom').onclick=()=>{const c=cam+W/scale/2;ZOOM=ZOOM>1?1:1.35;resize();cam=c-W/scale/2;clampCam();$('zoom').textContent=ZOOM>1?'全体':'拡大';$('zoom').classList.toggle('on',ZOOM>1);SFX.click()};
 $('spd').onclick=()=>{speed=speed===1?2:1;$('spd').textContent='x'+speed;$('spd').classList.toggle('on',speed===2)};
@@ -1224,7 +1401,7 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 resize();title();
-if(/[?&]debug/.test(location.search))window.GAME={get S(){return S},spawn,strike,face,CH,LORE,setStage:n=>{newGame(n);hide()}};
+if(/[?&]debug/.test(location.search))window.GAME={get S(){return S},spawn,strike,face,CH,LORE,bigSil,WP,AL,U,setStage:n=>{newGame(n);hide()}};
 requestAnimationFrame(t=>{last=t;loop(t)});
 }
 </script>
