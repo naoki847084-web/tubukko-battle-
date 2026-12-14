@@ -1,0 +1,24 @@
+前線突破 – 音源クレジット / Sound credits
+All recordings below are CC0 1.0 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+Files were converted to MP3 (mono 96 kbps for effects, stereo for music/ambience) without other changes.
+
+m4_1-3, ak_1-3, mg_1-2, rpg_1-2, exp_1-2
+  From "VS-ModernArsenal" by jeffreyhockema (github.com/jeffreyhockema/VS-ModernArsenal),
+  files weapon/m4a1-fire1-3, ak47-fire1-3, bar-fire1-2, rpg7-fire1-2, explosive/explosion1-2,
+  edited by that project from CC0 sources listed in its CREDITS-SOUNDS.md, including
+  The Free Firearm Sound Library (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney),
+  25 CC0 bang/firework SFX (rubberduck), Muffled Distant Explosion (NenadSimic),
+  Grenade Explosion SFX (unfa), Chunky Explosion (Joth), Explosion (FlashTrauma).
+
+ac, cannon_1, recoil, exp_v, exp_m, whistle, missile, mortar, amb
+  From "Military-TD / Hold the Perimeter" by itay28 (github.com/itay28/Military-TD),
+  assets/weapon-sounds (aaGunBurst, gunReport, recoillessBlast, vehicleExplosion, mortarBlast,
+  mortarWhistle, missileLaunch, mortarLaunch) and assets/battlefield-ambience/combat,
+  built by that project from CC0 sources: The Free Firearm Sound Library; Missile Sound (mikeask);
+  Cannon Fire (Thimras); Explosions (EZduzziteh); Radio Noise 1 (Kresiek The Furry);
+  Kenney Voiceover Pack (Kenney). mortarWhistle is synthesized by that project.
+
+cannon_2  Cannon Fire by Thimras – opengameart.org/content/cannon-fire (CC0)
+exp_s     Explosions by EZduzziteh – opengameart.org/content/explosions-4 (CC0)
+bgm_game, bgm_menu  War on Water tracks by yd – opengameart.org/content/war-on-water-tracks (CC0)
+  (wowchapter1 / wowmenu, loop-trimmed by the Military-TD project)
