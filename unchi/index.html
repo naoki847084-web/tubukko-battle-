@@ -52,7 +52,7 @@ button.sec{background:#fff;box-shadow:0 4px 0 #b9a98a}
 .card{max-height:100%;overflow:auto}
 h3{margin:0 0 8px;font-size:20px}
 .vs{background:#2f6327;color:#fff;padding:4px 10px;display:grid;gap:3px}
-.vrow{display:grid;grid-template-columns:5.5em 3.2em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:13px;font-weight:800;border-radius:8px;padding:1px 4px}
+.vrow{display:grid;grid-template-columns:auto 3.2em minmax(0,1fr) 4.6em;gap:8px;align-items:center;font-size:13px;font-weight:800;border-radius:8px;padding:1px 4px}
 .vrow.lead{background:rgba(255,225,77,.18)}
 .vsc{font:400 18px/1.1 "Dela Gothic One",sans-serif;text-align:end}
 .vsc.me{color:#ffb1c0}.vsc.op{color:#9ee0ff}
@@ -68,6 +68,21 @@ h3{margin:0 0 8px;font-size:20px}
 .shop{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:start;padding:6px 0;border-bottom:1px dashed #d8c9a8}
 .shop canvas{width:72px;height:56px;position:static}
 .shop b{display:block}.shop small{display:block;font-size:12px;opacity:.8}
+.tabs{display:flex;gap:8px;margin:4px 0 8px}.tabs button{margin:0;min-height:42px;font-size:15px}
+.bcol{display:flex;flex-direction:column;gap:6px}
+.lv{font-size:12px;background:#3f8f3a;color:#fff;border-radius:99px;padding:0 6px}
+.xp{height:5px;background:#e6d8b8;border-radius:99px;margin-top:4px;overflow:hidden}.xp i{display:block;height:100%;background:#7CC85A}
+.pv{width:144px;height:112px;display:block;margin:0 auto;position:static}
+.slot{margin:10px 0 0;font-weight:800;text-align:start;border-bottom:2px solid #c9b99a}
+.shop.item{grid-template-columns:28px minmax(0,1fr) auto}
+.ic{font-size:22px;line-height:1}
+.pet{color:#d94a6a;font-size:14px}
+.heart{position:absolute;color:#ff5f8a;font-weight:800;font-size:18px;pointer-events:none;animation:up 1.2s ease-out forwards;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 0 #fff}
+@keyframes up{from{opacity:1;transform:translate(-50%,0) scale(.8)}to{opacity:0;transform:translate(-50%,-70px) scale(1.2)}}
+.pv.wag{animation:wag .5s}
+@keyframes wag{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+#train .card{position:relative}
+.sw{width:22px;height:22px;border-radius:50%;display:block;border:2px solid #fff;box-shadow:0 0 0 1px #c9b99a}
 .shop button{width:auto;margin:0;min-height:40px;font-size:14px;padding:0 12px}
 .shop button.on{background:#e8483b;color:#fff;box-shadow:0 4px 0 #a32a20}
 .cmp{width:100%;border-collapse:collapse;margin:8px 0;font-weight:800}
@@ -155,9 +170,24 @@ details.note summary{cursor:pointer}
         </div>
         <table class="cmp hide" id="cmp"></table>
         <p id="rBest" class="say"></p>
+        <p id="petT" class="say pet"></p>
         <button id="again">もう一回</button>
+        <button class="sec hide" id="growB">🐶 相棒を育てる</button>
         <button class="sec" id="homeB">タイトルへ</button>
         <p class="note"><a href="../">つぶっこバトルで遊ぶ</a></p>
+      </div>
+    </div>
+    <div class="ov hide" id="train">
+      <div class="card">
+        <h3 id="trT">相棒を育てる</h3>
+        <canvas class="pv" id="trPv" title="なでる"></canvas>
+        <p class="note" style="margin:0">↑ タップでなでる（のこり <span id="petN">3</span>回）</p>
+        <div class="url"><input id="nameI" maxlength="8" aria-label="相棒の名前"><button id="nameB">名前をつける</button></div>
+        <p class="say" id="loveT"></p>
+        <p class="note" id="memT" style="margin-top:2px"></p>
+        <p class="say">💩 うんちポイント <span id="upT">0</span></p>
+        <div id="trL"></div>
+        <button class="sec" id="trBack">とじる</button>
       </div>
     </div>
     <div id="count" class="hide"></div>
@@ -254,7 +284,7 @@ function updDog(d,dt){
   }else if(d.state==='squat'){
     d.timer-=dt;
     if(d.timer<=0){
-      const gold=Math.random()<(fever>0?.35:.05);
+      const gold=Math.random()<(fever>0?.35:.05)+(P.gold||0);
       // 画面のはしで見切れないように、うんちの位置を画面の内側におさめる
       poops.push({x:Math.max(26,Math.min(W-26,d.x-d.dir*20*d.b.s*d.b.len)),y:Math.max(fieldTop()+10,Math.min(fieldBot()+8,d.y+2)),age:0,size:d.b.poop||1,hp:d.b.hp||1,gold});
       if(gold){addFx(d.x,d.y-40,'金!?','#ffd700',.7,15);beep(1568,.12,'sine',.08);setTimeout(()=>beep(2093,.15,'sine',.08),90);}
@@ -284,7 +314,12 @@ function updGrandpa(dt){
   if(onScreen&&poops.length>=LIMIT){
     if(g.notice===0)beep(880,.2,'square',.1);
     g.notice+=dt;
-    if(g.notice>=Math.max(.35,NOTICE-t/150)){gameOver();return;}
+    if(g.notice>=Math.max(.35,NOTICE-t/150)+(P.skill==='buchi'?.6:0)){
+      if(P.skill==='big'&&helper&&!guardUsed){ // ガード：1回だけ追い返す
+        guardUsed=true;g.notice=0;g.scared=true;g.dir=g.x<W/2?-1:1;g.sp*=3;helper.bark=1.2;
+        bang('ワンワン!! おじいちゃんを追い返した!','#7CFF6B',26,1.6);kick(12,.5);beep(300,.2,'square',.12);
+      }else{gameOver();return;}
+    }
   }else{
     g.notice=Math.max(0,g.notice-dt*2);
     g.phase+=dt*6;g.x+=g.dir*g.sp*dt;
@@ -311,7 +346,7 @@ function bang(txt,col,size=30,life=1){fx=fx.filter(f=>!f.big);size=Math.min(size
 function kick(s,f,col){shake=Math.max(shake,s);if(f){flash=Math.max(flash,f);flashCol=col||'255,255,255';}}
 function fanfare(base=660){[0,4,7,12].forEach((k,i)=>setTimeout(()=>beep(base*Math.pow(2,k/12),.16,'square',.07),i*70));}
 function startFever(){
-  fever=8;bang('FEVER!!!','#ff4d6d',58,1.6);confetti(W/2,H*.4,90,1.3);kick(14,.7,'255,230,120');fanfare(523);
+  fever=8+(P.fever||0);bang('FEVER!!!','#ff4d6d',58,1.6);confetti(W/2,H*.4,90,1.3);kick(14,.7,'255,230,120');fanfare(523);
   for(const p of poops)p.gold=p.gold||Math.random()<.35;
   if(navigator.vibrate)navigator.vibrate([30,30,30,30,80]);
 }
@@ -345,26 +380,53 @@ function setStage(n){stageNo=n;ST=n?STAGES[n]:ENDLESS;}
 
 // ---------- セーブ（コイン・飼っている犬） ----------
 const SAVE_KEY='unchi_save';
-let save={coins:0,owned:[],partner:null,unlocked:1,best:{}};
+let save={up:0,coins:0,owned:[],partner:null,unlocked:1,best:{},dogs:{},items:['l_red'],wear:{leash:'l_red'}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
-function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
-const SHOP=[ // 値段と、相棒になったとき何秒ごとに拾いに行くか
-  {k:'shiba',price:20,cool:8},{k:'dachs',price:40,cool:7},{k:'puppy',price:70,cool:5.5},
-  {k:'poodle',price:100,cool:6,},{k:'buchi',price:140,cool:4.5},{k:'big',price:180,cool:6.5},
+// 相棒のトレーニング（ゲームのあとで、うんちポイントを使って育てる）
+const TRAIN=[
+  {k:'spd',name:'はやさ',d:'走るのが +8%',ic:'💨'},
+  {k:'tek',name:'てきぱき',d:'拾いに行く間隔 -5%',ic:'⏱️'},
+  {k:'luck',name:'ラッキー',d:'金のうんち +0.6%',ic:'🍀'},
 ];
+const TMAX=10,tCost=l=>5+l*6;
+function dogLv(k){const d=save.dogs[k]||(save.dogs[k]={});for(const t of TRAIN)d[t.k]=d[t.k]||0;
+  // 愛着：名前・なつき度・思い出
+  if(!d.name)d.name=BREEDS[k].name;d.love=d.love||0;d.games=d.games||0;d.together=d.together||0;d.since=d.since||Date.now();if(d.pets==null)d.pets=3;d.lv=1+TRAIN.reduce((a,t)=>a+d[t.k],0);return d;}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
+const SHOP=[ // 値段・何秒ごとに拾いに行くか・スキル
+  {k:'shiba',price:20,cool:8,sk:'はなきき',sd:'ソフトクリームに×じるしが見える'},
+  {k:'dachs',price:40,cool:7,sk:'あなほり',sd:'ときどき2こまとめて拾う'},
+  {k:'puppy',price:70,cool:5.5,sk:'ダッシュ',sd:'走るのが2倍はやい'},
+  {k:'poodle',price:100,cool:6,sk:'いやし',sd:'ベタベタの時間が半分'},
+  {k:'buchi',price:140,cool:4.5,sk:'みはり',sd:'おじいちゃんが怒るまでの時間がのびる'},
+  {k:'big',price:180,cool:6.5,sk:'ガード',sd:'1回だけおじいちゃんを追い返す。対戦ではおじゃまうんちを半分はね返す'},
+];
+// きせかえ（服）とリード。つけている相棒の能力が上がる
+const ITEMS=[
+  {k:'cap',ic:'🧢',slot:'head',name:'ぼうし',price:60,d:'相棒の足が20%はやい'},
+  {k:'band',ic:'🎌',slot:'head',name:'ハチマキ',price:90,d:'コンボが0.5秒きれにくい'},
+  {k:'bandana',ic:'🧣',slot:'body',name:'バンダナ',price:40,d:'コイン+20%'},
+  {k:'sweater',ic:'🧶',slot:'body',name:'セーター',price:80,d:'拾いに行く間隔-15%'},
+  {k:'shades',ic:'🕶️',slot:'eyes',name:'サングラス',price:120,d:'金のうんちが出やすい'},
+  {k:'l_red',slot:'leash',name:'ふつうのリード',price:0,d:'こうかなし',col:'#e8483b'},
+  {k:'l_long',slot:'leash',name:'のびーるリード',price:50,d:'うんちへ向かう足+30%',col:'#3f8fd8'},
+  {k:'l_glow',slot:'leash',name:'ひかるリード',price:100,d:'フィーバー+2秒',col:'#ff5fd2'},
+  {k:'l_gold',slot:'leash',name:'きんのリード',price:200,d:'コイン+50%',col:'#f5b800'},
+];
+const SLOTS={head:'あたま',body:'からだ',eyes:'め',leash:'リード'};
 // ---------- 得点：早く拾うほど大きく ----------
 function pointsFor(p){
   const base=p.size>1.2?20:10;
   const mul=Math.max(.5,3.2-p.age*.55); // 0秒で×3.2 → 約5秒で×0.5
   return {pts:Math.round(base*mul),mul};
 }
-let coinsRun=0,helper=null;
+let coinsRun=0,upRun=0,helper=null; // upRun：このゲームでたまったうんちポイント
 function collect(p,byHelper){
   poops.splice(poops.indexOf(p),1);picked++;
-  if(!byHelper){combo=comboT>0?combo+1:1;comboT=fever>0?3:2.5;bestCombo=Math.max(bestCombo,combo);}
+  if(!byHelper){combo=comboT>0?combo+1:1;comboT=(fever>0?3:2.5)+(P.combo||0);bestCombo=Math.max(bestCombo,combo);}
   const {pts:basePts,mul}=pointsFor(p);
   const cm=1+Math.min(combo-1,20)*.1,fm=fever>0?2:1,gm=p.gold?10:1;
-  const pts=Math.round(basePts*cm*fm*gm);score+=pts;coinsRun+=(p.size>1.2?3:1)*(p.gold?10:1);
+  const pts=Math.round(basePts*cm*fm*gm);score+=pts;upRun+=(byHelper?2:1)*(p.gold?5:1);coinsRun+=(p.size>1.2?3:1)*(p.gold?10:1)*(P.coin||1);
   let label=mul>=2.6?'ピカイチ！':mul>=1.9?'はやい！':mul<=.6?'くさい…':'';
   if(byHelper)label='相棒！';
   const big=p.size>1.2?'でか ':'';
@@ -383,15 +445,28 @@ function collect(p,byHelper){
   }
   beep((440+mul*120)*Math.pow(2,Math.min(combo,24)/24),.09,fever>0?'square':'sine',.12,900);
   setTimeout(()=>beep(1320+Math.min(combo,20)*40,.05,'sine',.05),50);
-  if(mode==='net'&&picked%5===0){net({t:'g'});toast('あいてに おじゃまうんち を送った！');}
+  if(mode==='net'&&picked%(P.giftEvery||5)===0){net({t:'g'});toast('あいてに おじゃまうんち を送った！');}
   if(navigator.vibrate&&!byHelper)navigator.vibrate(15);
 }
 
 // ---------- 相棒の犬 ----------
+// 相棒の能力（レベル・スキル・服・リードを合わせたもの）
+let P={},guardUsed=false;
+function partnerStats(){
+  const it=SHOP.find(s=>s.k===save.partner);
+  if(!it||!save.owned.includes(it.k))return {none:true,coin:1,combo:0,gold:0,fever:0,skill:null};
+  const w=save.wear||{},D=dogLv(it.k),lv=D.lv;
+  return {k:it.k,lv,skill:it.k,
+    cool:it.cool*(1-.05*D.tek)*(1-D.love/1000)*(w.body==='sweater'?.85:1),
+    speed:(it.k==='puppy'?2:1)*(w.head==='cap'?1.2:1)*(1+.08*D.spd),chase:w.leash==='l_long'?1.3:1,
+    coin:(w.body==='bandana'?1.2:1)*(w.leash==='l_gold'?1.5:1),
+    combo:w.head==='band'?.5:0,gold:(w.eyes==='shades'?.04:0)+.006*D.luck,fever:w.leash==='l_glow'?2:0,
+    giftEvery:lv>=5?4:5};
+}
 function makeHelper(){
-  helper=null;
-  const it=SHOP.find(s=>s.k===save.partner);if(!it||!save.owned.includes(it.k))return;
-  helper={x:W/2,y:fieldBot(),tx:W/2,ty:fieldBot(),dir:1,phase:0,state:'idle',b:BREEDS[it.k],cool:it.cool,timer:it.cool*.5,target:null,bark:0,helper:true};
+  helper=null;P=partnerStats();guardUsed=false;
+  if(P.none)return;
+  helper={x:W/2,y:fieldBot(),tx:W/2,ty:fieldBot(),dir:1,phase:0,state:'idle',b:BREEDS[P.k],cool:P.cool,timer:P.cool*.5,target:null,bark:0,helper:true,wear:save.wear};
 }
 function updHelper(dt){
   const h=helper;if(!h)return;
@@ -400,10 +475,14 @@ function updHelper(dt){
   if(!h.target&&h.timer<=0&&poops.length)h.target=poops.reduce((a,p)=>p.age>a.age?p:a,poops[0]); // いちばん古いうんち
   const tx=h.target?h.target.x:h.tx,ty=h.target?h.target.y:h.ty;
   const dx=tx-h.x,dy=ty-h.y,dist=Math.hypot(dx,dy);
-  if(dist>6){const s=(h.target?120:50)*Math.min(1.4,h.b.sp)*dt;h.x+=dx/dist*Math.min(dist,s);h.y+=dy/dist*Math.min(dist,s);if(Math.abs(dx)>2)h.dir=dx>0?1:-1;h.state='walk';}
+  if(dist>6){const s=(h.target?120*P.chase:50)*Math.min(1.4,h.b.sp)*P.speed*dt;h.x+=dx/dist*Math.min(dist,s);h.y+=dy/dist*Math.min(dist,s);if(Math.abs(dx)>2)h.dir=dx>0?1:-1;h.state='walk';}
   else{
     h.state='idle';
-    if(h.target){collect(h.target,true);h.target=null;h.timer=h.cool;h.bark=.6;}
+    if(h.target){
+      collect(h.target,true);h.target=null;h.timer=h.cool;h.bark=.6;dogLv(P.k).together++;
+      if(P.skill==='dachs'&&poops.length&&Math.random()<.3){ // あなほり：近くのもう1こもいっしょに
+        const n=poops.reduce((a,p)=>Math.hypot(p.x-h.x,p.y-h.y)<Math.hypot(a.x-h.x,a.y-h.y)?p:a,poops[0]);collect(n,true);addFx(h.x,h.y-50,'あなほり!','#ffe14d',.7,15);}
+    }
     else if(Math.random()<dt*.6){h.tx=30+Math.random()*(W-60);h.ty=fieldTop()+Math.random()*(fieldBot()-fieldTop());}
   }
 }
@@ -419,7 +498,7 @@ cv.addEventListener('pointerdown',e=>{
   for(const c of sweets){const d=Math.hypot(c.x-x,c.y-12-y);if(d<bd){bd=d;sw=c;best=null;}}
   if(sw){
     sweets.splice(sweets.indexOf(sw),1);
-    score=Math.max(0,score-20);sticky=2;if(combo>=3)bang('コンボがきれた…','#ff9ec0',24,.8);combo=0;comboT=0;kick(8,.3,'120,60,20');
+    score=Math.max(0,score-20);sticky=P.skill==='poodle'?1:2;if(combo>=3)bang('コンボがきれた…','#ff9ec0',24,.8);combo=0;comboT=0;kick(8,.3,'120,60,20');
     addFx(sw.x,sw.y-30,'ソフトクリームだった！ -20','#ff9ec0',1.3,18);
     beep(200,.35,'sawtooth',.1,90);if(navigator.vibrate)navigator.vibrate([40,40,40]);
     return;
@@ -431,9 +510,9 @@ cv.addEventListener('pointerdown',e=>{
 
 // ---------- ゲーム進行 ----------
 let round=1,wins={me:0,op:0},rounds=[],roundDone=false,hostMine=null,againAction='retry';
-let op={s:0,p:0,k:0,out:false},wantAgain={me:false,op:false};
+let op={s:0,p:0,k:0,out:false,pt:''},wantAgain={me:false,op:false};
 function reset(){
-  dogs=[];poops=[];fx=[];sweets=[];sticky=0;sweetIn=ST.sweet?12:1e9;grandpa=null;t=0;score=0;picked=0;warn=0;coinsRun=0;helper=null;
+  dogs=[];poops=[];fx=[];sweets=[];sticky=0;sweetIn=ST.sweet?12:1e9;grandpa=null;t=0;score=0;picked=0;warn=0;coinsRun=0;upRun=0;helper=null;
   dogPlan=ST.plan.map(a=>a.slice());gpTimer=ST.gp;
   combo=0;comboT=0;bestCombo=0;fever=0;shake=0;flash=0;
 }
@@ -455,16 +534,18 @@ function start(seed,startAt){
     else{cd.textContent='スタート！';setTimeout(()=>cd.classList.add('hide'),600);state='play';beep(660,.1);last=performance.now();}};
   tick();
   clearInterval(stTimer);
+  if(mode==='net')net({t:'pt',k:P.k||null,lv:P.lv||0,n:P.k?dogLv(P.k).name:''});
   if(mode==='net')stTimer=setInterval(()=>net({t:'st',s:score,p:poops.length,k:picked}),300);
 }
 function dropGift(){
   if(state!=='play')return;
+  if(P.skill==='big'&&helper&&Math.random()<.5){net({t:'g'});helper.bark=.8;bang('ガード! おじゃまをはね返した','#7CFF6B',24,1.2);beep(700,.12,'square',.1);return;}
   const x=30+Math.random()*(W-60),y=fieldTop()+Math.random()*(fieldBot()-fieldTop());
   poops.push({x,y,age:0,gift:true,size:1,hp:1});
   addFx(x,y-30,'おじゃま！','#ff9ec0',1.1,20);
   toast('あいてから おじゃまうんち が届いた！');beep(250,.2,'triangle',.1,500);
 }
-function bankCoins(){if(coinsRun){save.coins+=coinsRun;persist();}}
+function bankCoins(){afterGameLove();coinsRun=Math.floor(coinsRun);if(coinsRun){save.coins+=coinsRun;}save.up=(save.up||0)+upRun;upRun=0;persist();growBtn();}
 function checkGoal(){
   if(state!=='play'||!ST.goal||picked<ST.goal)return;
   if(mode==='net')localEnd('clr');else stageClear();
@@ -490,13 +571,13 @@ function gameOver(){ // おじいちゃんに怒られた
   setTimeout(()=>{if(state==='over')overSolo('out');},1500);
 }
 function overSolo(kind,bonus){
-  $('resSolo').classList.remove('hide');$('cmp').classList.add('hide');
+  $('resSolo').classList.remove('hide');$('cmp').classList.add('hide');$('petT').textContent=petSay(kind==='clear'?'clear':'out');
   $('rPick').textContent=picked;$('rTime').textContent=Math.floor(t)+'秒';$('rScore').textContent=score;
   const oT=$('oT');
   if(kind==='clear'){oT.textContent=`ステージ${stageNo} クリア！`;oT.style.color='#3f8f3a';$('oS').textContent=stageNo===5?`ぜんぶクリア！おめでとう！（ボーナス +${bonus}）`:`クリアボーナス +${bonus}`;}
   else{oT.textContent='こらーっ！';oT.style.color='';$('oS').textContent='「ちゃんと拾わんか！」';}
   const key=stageNo||'e',prev=save.best[key]||0;
-  let msg=`最大 ${bestCombo} コンボ　🪙 +${coinsRun}（もってる ${save.coins}）`;
+  let msg=`最大 ${bestCombo} コンボ　🪙 +${coinsRun}（もってる ${save.coins}）　💩 ${save.up}`;
   if(score>prev){save.best[key]=score;persist();if(prev)msg+='　🎉ベスト更新！';}
   else msg+=`　ベスト ${prev}`;
   $('rBest').textContent=msg;
@@ -546,6 +627,7 @@ function applyRound(iWon,why,me,opp){
   if(!over&&isHost)setTimeout(()=>hostStartRound(round+1),(myOut?1500:700)+4000);
 }
 function showRound(iWon,myOut,opOut,over){
+  $('petT').textContent=petSay(over?(wins.me>wins.op?'win':wins.me<wins.op?'lose':'round'):'round');
   $('resSolo').classList.add('hide');
   const oT=$('oT');
   let tot={me:0,op:0};for(const r of rounds){tot.me+=r.me;tot.op+=r.op;}
@@ -579,6 +661,7 @@ function onData(m){
   else if(m.t==='start')beginRound(m.r||1,m.seed,Date.now()+3500);
   else if(m.t==='st'){op.s=m.s;op.p=m.p;op.k=m.k||0;}
   else if(m.t==='g')dropGift();
+  else if(m.t==='pt'){op.pt=m.k?`${String(m.n||BREEDS[m.k].name).slice(0,8)} Lv${m.lv}`:'';const e=$('vRop').querySelector('.vn');e.firstChild.textContent=op.pt?'あいて('+op.pt+')':'あいて';}
   else if(m.t==='ev'&&isHost&&m.r===round){if(m.kind==='out')op.out=true;hostGotGuest({s:m.s,k:m.k,out:m.kind==='out'});}
   else if(m.t==='fin'&&isHost&&m.r===round)hostGotGuest({s:m.s,k:m.k,out:false});
   else if(m.t==='stop'&&!isHost&&m.r===round){if(state==='play'){freeze();net({t:'fin',r:round,s:score,k:picked});}}
@@ -676,25 +759,102 @@ function renderStages(){
   e.innerHTML=`エンドレス<small>怒られるまで${save.best.e?'／ベスト'+save.best.e:''}</small>`;
   e.onclick=()=>{mode='solo';setStage(0);start();};g.appendChild(e);
 }
-function drawDogTo(canvas,k){
-  const dpr=Math.min(devicePixelRatio||1,2);canvas.width=72*dpr;canvas.height=56*dpr;
-  const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+function drawDogTo(canvas,k,zoom=1){
+  const dpr=Math.min(devicePixelRatio||1,2);canvas.width=72*dpr*zoom;canvas.height=56*dpr*zoom;
+  const g=canvas.getContext('2d');g.setTransform(dpr*zoom,0,0,dpr*zoom,0,0);
   const saved=ctx;ctx=g;
-  const b=BREEDS[k];drawDog({x:30,y:50-(b.s>1.2?0:2),dir:1,b,state:'idle',phase:0,bark:0,preview:true,collar:save.partner===k});
+  const b=BREEDS[k],sc=b.s>1.2?.72:1;g.scale(sc,sc);drawDog({x:30/sc,y:(50-(b.s>1.2?0:2))/sc,dir:1,b,state:'idle',phase:0,bark:0,preview:true,collar:save.partner===k,wear:save.partner===k?save.wear:null});
   ctx=saved;
 }
+let trainK=null,lastLine='';
+const hearts=l=>'♥'.repeat(Math.floor(l/20))+'♡'.repeat(5-Math.floor(l/20));
+function helperLine(){const D=dogLv(P.k);const a=D.love>=80?['だいすき！','まかせて！','いっしょだと楽しい！']:D.love>=40?['まかせて！','がんばる！']:['まかせて！'];return a[Math.floor(performance.now()/1500)%a.length];}
+function afterGameLove(){ // ゲームが終わるたびに、なつき度が上がる
+  if(P.none||!save.owned.includes(P.k))return;const D=dogLv(P.k);
+  D.games++;D.love=Math.min(100,D.love+4);D.pets=3;
+}
+function petSay(kind){
+  if(P.none||!save.partner)return '';
+  const D=dogLv(save.partner),n=D.name;
+  const L={clear:['やったね！ いっしょにクリアだワン！','つぎもいっしょに行こうね！'],win:['かったワン！ さすが！','ふたりでいちばんだワン！'],
+    out:['おじいちゃん こわかったね…','つぎは もっとがんばるワン！','ドンマイ！ そばにいるよ'],lose:['くやしいワン… つぎは勝とう！'],round:['まだまだ いけるワン！']}[kind]||['おつかれさま！'];
+  let line=L[Math.floor(Math.random()*L.length)];
+  if(D.love>=100)line+=' だいすき！';
+  return `${n}「${line}」　${hearts(D.love)}`;
+}
+function growBtn(){const b=$('growB');if(!b)return;const ok=save.partner&&save.owned.includes(save.partner);b.classList.toggle('hide',!ok);b.textContent=`🐶 相棒を育てる（💩${save.up||0}）`;}
+function openTrain(k){trainK=k||save.partner;if(!trainK)return;renderTrain();$('train').classList.remove('hide');}
+function renderTrain(){
+  const k=trainK,D=dogLv(k),b=BREEDS[k];
+  $('trT').textContent=`${D.name}を育てる　Lv${D.lv}`;$('upT').textContent=save.up||0;
+  if(document.activeElement!==$('nameI'))$('nameI').value=D.name;$('petN').textContent=D.pets;
+  $('loveT').textContent='なつき度 '+hearts(D.love)+(D.love>=100?'　だいすき！':'');
+  const days=Math.floor((Date.now()-D.since)/864e5)+1;
+  $('memT').textContent=`${b.name}・出会って${days}日目・いっしょに遊んだ ${D.games}回・${D.name}が拾ったうんち ${D.together}こ`;
+  const sp=save.partner;save.partner=k;drawDogTo($('trPv'),k,2);save.partner=sp;
+  const L=$('trL');L.innerHTML='';
+  for(const t of TRAIN){
+    const lv=D[t.k],row=document.createElement('div');row.className='shop item';
+    row.innerHTML=`<span class="ic">${t.ic}</span><div><b>${t.name} ${'★'.repeat(lv)}${'☆'.repeat(TMAX-lv)}</b><small>1つごとに ${t.d}</small></div>`;
+    const btn=document.createElement('button');
+    if(lv>=TMAX){btn.textContent='MAX';btn.disabled=true;}
+    else{const c=tCost(lv);btn.textContent=`💩${c}`;btn.disabled=(save.up||0)<c;
+      btn.onclick=()=>{if((save.up||0)<c)return;save.up-=c;D[t.k]++;D.love=Math.min(100,D.love+3);persist();fanfare(660);renderTrain();growBtn();petPop('がんばるワン！');};}
+    row.appendChild(btn);L.appendChild(row);
+  }
+}
+function petPop(txt){const c=$('trPv'),r=c.getBoundingClientRect(),cr=$('train').getBoundingClientRect();
+  for(let i=0;i<5;i++){const h=document.createElement('span');h.className='heart';h.textContent=i?'♥':txt;h.style.left=(r.left-cr.left+r.width/2+(i?(Math.random()-.5)*90:0))+'px';h.style.top=(r.top-cr.top+20)+'px';h.style.animationDelay=(i*.08)+'s';$('train').appendChild(h);setTimeout(()=>h.remove(),1300);}}
+$('trPv').onclick=()=>{const D=dogLv(trainK);
+  if(D.pets<=0){petPop('ゲームのあとで またなでてね');return;}
+  D.pets--;D.love=Math.min(100,D.love+2);persist();beep(880,.08);setTimeout(()=>beep(1175,.1),90);
+  petPop(['くぅ〜ん♪','しあわせ…','もっと〜！','ワン♪'][Math.floor(Math.random()*4)]);
+  const c=$('trPv');c.classList.remove('wag');void c.offsetWidth;c.classList.add('wag');renderTrain();};
+$('nameB').onclick=()=>{const v=$('nameI').value.trim().slice(0,8);if(!v)return;dogLv(trainK).name=v;persist();beep(990,.1);renderTrain();toast(`「${v}」になったよ！`);};
+$('trBack').onclick=()=>{$('train').classList.add('hide');if(!$('tShop').classList.contains('hide'))renderShop();};
+$('growB').onclick=()=>openTrain();
+let shopTab='dog';
 function renderShop(){
   coinHud();const L=$('shopL');L.innerHTML='';
+  const tabs=document.createElement('div');tabs.className='tabs';
+  for(const [k,n] of [['dog','いぬ'],['wear','きせかえ']]){const b=document.createElement('button');b.textContent=n;b.className=shopTab===k?'':'sec';b.onclick=()=>{shopTab=k;renderShop();};tabs.appendChild(b);}
+  L.appendChild(tabs);
+  if(shopTab==='dog')renderDogs(L);else renderWear(L);
+}
+function renderDogs(L){
   for(const it of SHOP){
     const b=BREEDS[it.k],own=save.owned.includes(it.k),row=document.createElement('div');row.className='shop';
     const c=document.createElement('canvas');drawDogTo(c,it.k);row.appendChild(c);
-    const d=document.createElement('div');d.innerHTML=`<b>${b.name}</b><small>相棒にすると ${it.cool}秒ごとに拾ってくれる</small>`;row.appendChild(d);
+    const d=document.createElement('div');
+    if(own){const D=dogLv(it.k);d.innerHTML=`<b>${D.name===b.name?b.name:D.name+'（'+b.name+'）'} <span class="lv">Lv${D.lv}</span> <span class="pet">${hearts(D.love)}</span></b><small>スキル「${it.sk}」${it.sd}</small><small>${TRAIN.map(t=>t.ic+D[t.k]).join('　')}</small>`;}
+    else d.innerHTML=`<b>${b.name}</b><small>スキル「${it.sk}」${it.sd}</small>`;
+    row.appendChild(d);
+    const bx=document.createElement('div');bx.className='bcol';
     const btn=document.createElement('button');
     if(!own){btn.textContent=`🪙${it.price} で飼う`;btn.disabled=save.coins<it.price;
-      btn.onclick=()=>{if(save.coins<it.price)return;save.coins-=it.price;save.owned.push(it.k);if(!save.partner)save.partner=it.k;persist();beep(880,.15);renderShop();};}
+      btn.onclick=()=>{if(save.coins<it.price)return;save.coins-=it.price;save.owned.push(it.k);dogLv(it.k);if(!save.partner)save.partner=it.k;persist();beep(880,.15);renderShop();};}
     else if(save.partner===it.k){btn.textContent='相棒♥';btn.className='on';btn.onclick=()=>{save.partner=null;persist();renderShop();};}
     else{btn.textContent='相棒にする';btn.className='sec';btn.onclick=()=>{save.partner=it.k;persist();renderShop();};}
-    row.appendChild(btn);L.appendChild(row);
+    bx.appendChild(btn);
+    if(own){const t=document.createElement('button');t.className='sec';t.textContent='🐶 育てる';t.onclick=()=>openTrain(it.k);bx.appendChild(t);}
+    row.appendChild(bx);L.appendChild(row);
+  }
+  const n=document.createElement('p');n.className='note';n.textContent='拾ったうんちは「うんちポイント」になります（相棒が拾うと2倍、金のうんちは5倍）。ゲームのあとで、うんちポイントを使って相棒を育てよう。Lv5からは対戦で4こごとにおじゃまうんちを送れます。';L.appendChild(n);
+}
+function renderWear(L){
+  if(!save.partner){const p=document.createElement('p');p.className='say';p.textContent='まず「いぬ」で相棒をえらんでね';L.appendChild(p);}
+  else{const pv=document.createElement('canvas');pv.className='pv';drawDogTo(pv,save.partner,2);L.appendChild(pv);}
+  for(const sl of Object.keys(SLOTS)){
+    const h=document.createElement('p');h.className='slot';h.textContent=SLOTS[sl];L.appendChild(h);
+    for(const it of ITEMS.filter(i=>i.slot===sl)){
+      const own=save.items.includes(it.k),on=save.wear[sl]===it.k,row=document.createElement('div');row.className='shop item';
+      row.innerHTML=(it.col?`<span class="sw" style="background:${it.col}"></span>`:`<span class="ic">${it.ic}</span>`)+`<div><b>${it.name}</b><small>${it.d}</small></div>`;
+      const btn=document.createElement('button');
+      if(!own){btn.textContent=`🪙${it.price}`;btn.disabled=save.coins<it.price;btn.onclick=()=>{if(save.coins<it.price)return;save.coins-=it.price;save.items.push(it.k);save.wear[sl]=it.k;persist();beep(880,.15);renderShop();};}
+      else if(on){btn.textContent='つけてる';btn.className='on';btn.onclick=()=>{if(sl==='leash')return;delete save.wear[sl];persist();renderShop();};}
+      else{btn.textContent='つける';btn.className='sec';btn.onclick=()=>{save.wear[sl]=it.k;persist();beep(660,.08);renderShop();};}
+      row.appendChild(btn);L.appendChild(row);
+    }
   }
 }
 $('stageB').onclick=()=>{renderStages();panel('tStages');};
@@ -792,6 +952,7 @@ function drawSweet(c){
   ctx.fillStyle='#6b3a1a';ctx.beginPath();ctx.moveTo(-1,-16);ctx.quadraticCurveTo(4,-21,6,-18);ctx.lineTo(3,-15);ctx.fill();
   ctx.fillStyle='#ff9ec0';ctx.fillRect(-5,-10,2,2);ctx.fillStyle='#7fd4ff';ctx.fillRect(3,-7,2,2);ctx.fillStyle='#ffe14d';ctx.fillRect(-1,-5,2,2);
   ctx.restore();
+  if(P.skill==='shiba'&&helper){ctx.strokeStyle='#e8483b';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(c.x-9,c.y-30);ctx.lineTo(c.x+9,c.y-12);ctx.moveTo(c.x+9,c.y-30);ctx.lineTo(c.x-9,c.y-12);ctx.stroke();}
 }
 function drawPoop(p){
   const s=Math.min(1,p.age*4)*(p.size||1),bob=p.age<.25?Math.sin(p.age*12)*2:0;
@@ -844,6 +1005,7 @@ function drawDog(d){
   ctx.fillStyle=c1;
   if(b.fluffy){for(let k=-1;k<=1;k++){ctx.beginPath();ctx.arc(k*bx*.5,-1,11,0,7);ctx.fill();}}
   else{ctx.beginPath();ctx.ellipse(0,0,bx,10,0,0,7);ctx.fill();}
+  if(d.wear&&d.wear.body==='sweater'){ctx.fillStyle='#4f7fd8';ctx.beginPath();ctx.ellipse(bx*.1,0,bx*.7,10.5,0,0,7);ctx.fill();ctx.strokeStyle='#cfe0ff';ctx.lineWidth=1.5;for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(bx*.1+k*5,-9);ctx.lineTo(bx*.1+k*5,9);ctx.stroke();}}
   if(b.spots){ctx.fillStyle=c2;for(const[sx,sy,r]of[[-.5,-3,3],[.1,2,2.5],[.45,-4,2],[-.15,-5,1.8]]){ctx.beginPath();ctx.arc(sx*bx,sy,r,0,7);ctx.fill();}}
   else if(!b.fluffy){ctx.fillStyle=c2;ctx.beginPath();ctx.ellipse(bx*.2,5,bx*.45,4,0,0,7);ctx.fill();}
   ctx.restore();
@@ -861,8 +1023,15 @@ function drawDog(d){
   ctx.fillStyle='#222';ctx.beginPath();ctx.arc(hx+3,hy-2,1.8,0,7);ctx.fill();
   ctx.beginPath();ctx.arc(hx+13,hy+2,2.2,0,7);ctx.fill();
   if(squat){ctx.strokeStyle='#222';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(hx+1,hy-6);ctx.lineTo(hx+5,hy-4);ctx.stroke();}
-  if(d.helper||d.collar){ // 相棒のしるし：赤い首輪と金のタグ
-    ctx.strokeStyle='#e8483b';ctx.lineWidth=4;ctx.lineCap='round';
+  const W_=d.wear||{};
+  if(W_.eyes==='shades'){ctx.fillStyle='#111';ctx.fillRect(hx-1,hy-5,9,5);ctx.fillRect(hx+8,hy-4,4,2);}
+  if(W_.head==='cap'){ctx.fillStyle='#e8483b';ctx.beginPath();ctx.ellipse(hx,hy-8,9,5,0,Math.PI,0);ctx.fill();ctx.fillRect(hx+2,hy-9,11,3);}
+  if(W_.head==='band'){ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(hx,hy,10,-2.6,-.5);ctx.stroke();ctx.fillStyle='#e8483b';ctx.beginPath();ctx.arc(hx+3,hy-9.5,2.2,0,7);ctx.fill();}
+  if(W_.body==='bandana'){ctx.fillStyle='#e8483b';ctx.beginPath();ctx.moveTo(hx-10,hy+5);ctx.lineTo(hx+3,hy+8);ctx.lineTo(hx-5,hy+17);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(hx-5,hy+9,2,2);}
+  if(d.helper||d.collar){ // 相棒のしるし：首輪（リードの色）と金のタグ
+    const LC=(ITEMS.find(i=>i.k===W_.leash)||{}).col||'#e8483b';
+    if(W_.leash==='l_glow'||W_.leash==='l_gold'){ctx.strokeStyle=W_.leash==='l_glow'?`rgba(255,95,210,${.35+.3*Math.sin(performance.now()/120)})`:`rgba(255,230,120,${.35+.3*Math.sin(performance.now()/150)})`;ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(hx-9,hy+3);ctx.quadraticCurveTo(hx-4,hy+12,hx+3,hy+9);ctx.stroke();}
+    ctx.strokeStyle=LC;ctx.lineWidth=4;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(hx-9,hy+3);ctx.quadraticCurveTo(hx-4,hy+12,hx+3,hy+9);ctx.stroke();
     ctx.fillStyle='#ffcf3f';ctx.beginPath();ctx.arc(hx-3,hy+13,3,0,7);ctx.fill();
     ctx.strokeStyle='#b88f00';ctx.lineWidth=1;ctx.stroke();
@@ -870,7 +1039,7 @@ function drawDog(d){
   ctx.restore();
   const top=d.y-(40*b.s+10);
   if(d.preview)return;
-  if(d.bark>0)bubble(d.x+d.dir*10,top,d.helper?'まかせて！':'わん！',13);
+  if(d.bark>0)bubble(d.x+d.dir*10,top,d.helper?helperLine():'わん！',13);
   else if(squat)bubble(d.x,top,'ふんっ',12);
 }
 function drawGrandpa(g){
@@ -1005,7 +1174,7 @@ window.addEventListener('resize',resize);
 resize();
 reset();
 newDog(); // タイトル画面の背景で犬を1匹歩かせる
-coinHud();
+coinHud();growBtn();
 function demo(){if(state==='title'){for(const d of dogs){d.poopIn=99;updDog(d,1/60);}setTimeout(demo,16);}}demo();
 const hsh=location.hash.slice(1);
 if(hsh&&typeof Peer!=='undefined')join(hsh);
