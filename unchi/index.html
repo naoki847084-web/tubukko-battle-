@@ -76,6 +76,12 @@ h3{margin:0 0 8px;font-size:20px}
 .slot{margin:10px 0 0;font-weight:800;text-align:start;border-bottom:2px solid #c9b99a}
 .shop.item{grid-template-columns:28px minmax(0,1fr) auto}
 .ic{font-size:22px;line-height:1}
+.pet{color:#d94a6a;font-size:14px}
+.heart{position:absolute;color:#ff5f8a;font-weight:800;font-size:18px;pointer-events:none;animation:up 1.2s ease-out forwards;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 0 #fff}
+@keyframes up{from{opacity:1;transform:translate(-50%,0) scale(.8)}to{opacity:0;transform:translate(-50%,-70px) scale(1.2)}}
+.pv.wag{animation:wag .5s}
+@keyframes wag{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+#train .card{position:relative}
 .sw{width:22px;height:22px;border-radius:50%;display:block;border:2px solid #fff;box-shadow:0 0 0 1px #c9b99a}
 .shop button{width:auto;margin:0;min-height:40px;font-size:14px;padding:0 12px}
 .shop button.on{background:#e8483b;color:#fff;box-shadow:0 4px 0 #a32a20}
@@ -164,9 +170,24 @@ details.note summary{cursor:pointer}
         </div>
         <table class="cmp hide" id="cmp"></table>
         <p id="rBest" class="say"></p>
+        <p id="petT" class="say pet"></p>
         <button id="again">もう一回</button>
+        <button class="sec hide" id="growB">🐶 相棒を育てる</button>
         <button class="sec" id="homeB">タイトルへ</button>
         <p class="note"><a href="../">つぶっこバトルで遊ぶ</a></p>
+      </div>
+    </div>
+    <div class="ov hide" id="train">
+      <div class="card">
+        <h3 id="trT">相棒を育てる</h3>
+        <canvas class="pv" id="trPv" title="なでる"></canvas>
+        <p class="note" style="margin:0">↑ タップでなでる（のこり <span id="petN">3</span>回）</p>
+        <div class="url"><input id="nameI" maxlength="8" aria-label="相棒の名前"><button id="nameB">名前をつける</button></div>
+        <p class="say" id="loveT"></p>
+        <p class="note" id="memT" style="margin-top:2px"></p>
+        <p class="say">💩 うんちポイント <span id="upT">0</span></p>
+        <div id="trL"></div>
+        <button class="sec" id="trBack">とじる</button>
       </div>
     </div>
     <div id="count" class="hide"></div>
@@ -359,10 +380,18 @@ function setStage(n){stageNo=n;ST=n?STAGES[n]:ENDLESS;}
 
 // ---------- セーブ（コイン・飼っている犬） ----------
 const SAVE_KEY='unchi_save';
-let save={coins:0,owned:[],partner:null,unlocked:1,best:{},dogs:{},items:['l_red'],wear:{leash:'l_red'}};
+let save={up:0,coins:0,owned:[],partner:null,unlocked:1,best:{},dogs:{},items:['l_red'],wear:{leash:'l_red'}};
 try{Object.assign(save,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));}catch(e){}
-function dogLv(k){const d=save.dogs[k]||(save.dogs[k]={lv:1,exp:0});return d;}
-const expNeed=lv=>lv*12;
+// 相棒のトレーニング（ゲームのあとで、うんちポイントを使って育てる）
+const TRAIN=[
+  {k:'spd',name:'はやさ',d:'走るのが +8%',ic:'💨'},
+  {k:'tek',name:'てきぱき',d:'拾いに行く間隔 -5%',ic:'⏱️'},
+  {k:'luck',name:'ラッキー',d:'金のうんち +0.6%',ic:'🍀'},
+];
+const TMAX=10,tCost=l=>5+l*6;
+function dogLv(k){const d=save.dogs[k]||(save.dogs[k]={});for(const t of TRAIN)d[t.k]=d[t.k]||0;
+  // 愛着：名前・なつき度・思い出
+  if(!d.name)d.name=BREEDS[k].name;d.love=d.love||0;d.games=d.games||0;d.together=d.together||0;d.since=d.since||Date.now();if(d.pets==null)d.pets=3;d.lv=1+TRAIN.reduce((a,t)=>a+d[t.k],0);return d;}
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save));}catch(e){}}
 const SHOP=[ // 値段・何秒ごとに拾いに行くか・スキル
   {k:'shiba',price:20,cool:8,sk:'はなきき',sd:'ソフトクリームに×じるしが見える'},
@@ -391,13 +420,13 @@ function pointsFor(p){
   const mul=Math.max(.5,3.2-p.age*.55); // 0秒で×3.2 → 約5秒で×0.5
   return {pts:Math.round(base*mul),mul};
 }
-let coinsRun=0,helper=null;
+let coinsRun=0,upRun=0,helper=null; // upRun：このゲームでたまったうんちポイント
 function collect(p,byHelper){
   poops.splice(poops.indexOf(p),1);picked++;
   if(!byHelper){combo=comboT>0?combo+1:1;comboT=(fever>0?3:2.5)+(P.combo||0);bestCombo=Math.max(bestCombo,combo);}
   const {pts:basePts,mul}=pointsFor(p);
   const cm=1+Math.min(combo-1,20)*.1,fm=fever>0?2:1,gm=p.gold?10:1;
-  const pts=Math.round(basePts*cm*fm*gm);score+=pts;coinsRun+=(p.size>1.2?3:1)*(p.gold?10:1)*(P.coin||1);
+  const pts=Math.round(basePts*cm*fm*gm);score+=pts;upRun+=(byHelper?2:1)*(p.gold?5:1);coinsRun+=(p.size>1.2?3:1)*(p.gold?10:1)*(P.coin||1);
   let label=mul>=2.6?'ピカイチ！':mul>=1.9?'はやい！':mul<=.6?'くさい…':'';
   if(byHelper)label='相棒！';
   const big=p.size>1.2?'でか ':'';
@@ -426,23 +455,18 @@ let P={},guardUsed=false;
 function partnerStats(){
   const it=SHOP.find(s=>s.k===save.partner);
   if(!it||!save.owned.includes(it.k))return {none:true,coin:1,combo:0,gold:0,fever:0,skill:null};
-  const w=save.wear||{},lv=dogLv(it.k).lv;
+  const w=save.wear||{},D=dogLv(it.k),lv=D.lv;
   return {k:it.k,lv,skill:it.k,
-    cool:it.cool*(1-.05*(lv-1))*(w.body==='sweater'?.85:1),
-    speed:(it.k==='puppy'?2:1)*(w.head==='cap'?1.2:1),chase:w.leash==='l_long'?1.3:1,
+    cool:it.cool*(1-.05*D.tek)*(1-D.love/1000)*(w.body==='sweater'?.85:1),
+    speed:(it.k==='puppy'?2:1)*(w.head==='cap'?1.2:1)*(1+.08*D.spd),chase:w.leash==='l_long'?1.3:1,
     coin:(w.body==='bandana'?1.2:1)*(w.leash==='l_gold'?1.5:1),
-    combo:w.head==='band'?.5:0,gold:w.eyes==='shades'?.04:0,fever:w.leash==='l_glow'?2:0,
+    combo:w.head==='band'?.5:0,gold:(w.eyes==='shades'?.04:0)+.006*D.luck,fever:w.leash==='l_glow'?2:0,
     giftEvery:lv>=5?4:5};
 }
 function makeHelper(){
   helper=null;P=partnerStats();guardUsed=false;
   if(P.none)return;
   helper={x:W/2,y:fieldBot(),tx:W/2,ty:fieldBot(),dir:1,phase:0,state:'idle',b:BREEDS[P.k],cool:P.cool,timer:P.cool*.5,target:null,bark:0,helper:true,wear:save.wear};
-}
-function addExp(n){
-  if(P.none)return;const d=dogLv(P.k);if(d.lv>=10)return;
-  d.exp+=n;while(d.lv<10&&d.exp>=expNeed(d.lv)){d.exp-=expNeed(d.lv);d.lv++;
-    if(state==='play'){bang(`相棒 Lv${d.lv} にアップ!!`,'#7CFF6B',28,1.2);confetti(helper?helper.x:W/2,helper?helper.y-20:H/2,40,.8);fanfare(880);}}
 }
 function updHelper(dt){
   const h=helper;if(!h)return;
@@ -455,7 +479,7 @@ function updHelper(dt){
   else{
     h.state='idle';
     if(h.target){
-      collect(h.target,true);h.target=null;h.timer=h.cool;h.bark=.6;addExp(2);
+      collect(h.target,true);h.target=null;h.timer=h.cool;h.bark=.6;dogLv(P.k).together++;
       if(P.skill==='dachs'&&poops.length&&Math.random()<.3){ // あなほり：近くのもう1こもいっしょに
         const n=poops.reduce((a,p)=>Math.hypot(p.x-h.x,p.y-h.y)<Math.hypot(a.x-h.x,a.y-h.y)?p:a,poops[0]);collect(n,true);addFx(h.x,h.y-50,'あなほり!','#ffe14d',.7,15);}
     }
@@ -488,7 +512,7 @@ cv.addEventListener('pointerdown',e=>{
 let round=1,wins={me:0,op:0},rounds=[],roundDone=false,hostMine=null,againAction='retry';
 let op={s:0,p:0,k:0,out:false,pt:''},wantAgain={me:false,op:false};
 function reset(){
-  dogs=[];poops=[];fx=[];sweets=[];sticky=0;sweetIn=ST.sweet?12:1e9;grandpa=null;t=0;score=0;picked=0;warn=0;coinsRun=0;helper=null;
+  dogs=[];poops=[];fx=[];sweets=[];sticky=0;sweetIn=ST.sweet?12:1e9;grandpa=null;t=0;score=0;picked=0;warn=0;coinsRun=0;upRun=0;helper=null;
   dogPlan=ST.plan.map(a=>a.slice());gpTimer=ST.gp;
   combo=0;comboT=0;bestCombo=0;fever=0;shake=0;flash=0;
 }
@@ -510,7 +534,7 @@ function start(seed,startAt){
     else{cd.textContent='スタート！';setTimeout(()=>cd.classList.add('hide'),600);state='play';beep(660,.1);last=performance.now();}};
   tick();
   clearInterval(stTimer);
-  if(mode==='net')net({t:'pt',k:P.k||null,lv:P.lv||0});
+  if(mode==='net')net({t:'pt',k:P.k||null,lv:P.lv||0,n:P.k?dogLv(P.k).name:''});
   if(mode==='net')stTimer=setInterval(()=>net({t:'st',s:score,p:poops.length,k:picked}),300);
 }
 function dropGift(){
@@ -521,7 +545,7 @@ function dropGift(){
   addFx(x,y-30,'おじゃま！','#ff9ec0',1.1,20);
   toast('あいてから おじゃまうんち が届いた！');beep(250,.2,'triangle',.1,500);
 }
-function bankCoins(){coinsRun=Math.floor(coinsRun);if(coinsRun){save.coins+=coinsRun;}persist();}
+function bankCoins(){afterGameLove();coinsRun=Math.floor(coinsRun);if(coinsRun){save.coins+=coinsRun;}save.up=(save.up||0)+upRun;upRun=0;persist();growBtn();}
 function checkGoal(){
   if(state!=='play'||!ST.goal||picked<ST.goal)return;
   if(mode==='net')localEnd('clr');else stageClear();
@@ -547,13 +571,13 @@ function gameOver(){ // おじいちゃんに怒られた
   setTimeout(()=>{if(state==='over')overSolo('out');},1500);
 }
 function overSolo(kind,bonus){
-  $('resSolo').classList.remove('hide');$('cmp').classList.add('hide');
+  $('resSolo').classList.remove('hide');$('cmp').classList.add('hide');$('petT').textContent=petSay(kind==='clear'?'clear':'out');
   $('rPick').textContent=picked;$('rTime').textContent=Math.floor(t)+'秒';$('rScore').textContent=score;
   const oT=$('oT');
   if(kind==='clear'){oT.textContent=`ステージ${stageNo} クリア！`;oT.style.color='#3f8f3a';$('oS').textContent=stageNo===5?`ぜんぶクリア！おめでとう！（ボーナス +${bonus}）`:`クリアボーナス +${bonus}`;}
   else{oT.textContent='こらーっ！';oT.style.color='';$('oS').textContent='「ちゃんと拾わんか！」';}
   const key=stageNo||'e',prev=save.best[key]||0;
-  let msg=`最大 ${bestCombo} コンボ　🪙 +${coinsRun}（もってる ${save.coins}）`;
+  let msg=`最大 ${bestCombo} コンボ　🪙 +${coinsRun}（もってる ${save.coins}）　💩 ${save.up}`;
   if(score>prev){save.best[key]=score;persist();if(prev)msg+='　🎉ベスト更新！';}
   else msg+=`　ベスト ${prev}`;
   $('rBest').textContent=msg;
@@ -603,6 +627,7 @@ function applyRound(iWon,why,me,opp){
   if(!over&&isHost)setTimeout(()=>hostStartRound(round+1),(myOut?1500:700)+4000);
 }
 function showRound(iWon,myOut,opOut,over){
+  $('petT').textContent=petSay(over?(wins.me>wins.op?'win':wins.me<wins.op?'lose':'round'):'round');
   $('resSolo').classList.add('hide');
   const oT=$('oT');
   let tot={me:0,op:0};for(const r of rounds){tot.me+=r.me;tot.op+=r.op;}
@@ -636,7 +661,7 @@ function onData(m){
   else if(m.t==='start')beginRound(m.r||1,m.seed,Date.now()+3500);
   else if(m.t==='st'){op.s=m.s;op.p=m.p;op.k=m.k||0;}
   else if(m.t==='g')dropGift();
-  else if(m.t==='pt'){op.pt=m.k?`${BREEDS[m.k].name}Lv${m.lv}`:'';const e=$('vRop').querySelector('.vn');e.firstChild.textContent=op.pt?'あいて('+op.pt+')':'あいて';}
+  else if(m.t==='pt'){op.pt=m.k?`${String(m.n||BREEDS[m.k].name).slice(0,8)} Lv${m.lv}`:'';const e=$('vRop').querySelector('.vn');e.firstChild.textContent=op.pt?'あいて('+op.pt+')':'あいて';}
   else if(m.t==='ev'&&isHost&&m.r===round){if(m.kind==='out')op.out=true;hostGotGuest({s:m.s,k:m.k,out:m.kind==='out'});}
   else if(m.t==='fin'&&isHost&&m.r===round)hostGotGuest({s:m.s,k:m.k,out:false});
   else if(m.t==='stop'&&!isHost&&m.r===round){if(state==='play'){freeze();net({t:'fin',r:round,s:score,k:picked});}}
@@ -741,6 +766,53 @@ function drawDogTo(canvas,k,zoom=1){
   const b=BREEDS[k],sc=b.s>1.2?.72:1;g.scale(sc,sc);drawDog({x:30/sc,y:(50-(b.s>1.2?0:2))/sc,dir:1,b,state:'idle',phase:0,bark:0,preview:true,collar:save.partner===k,wear:save.partner===k?save.wear:null});
   ctx=saved;
 }
+let trainK=null,lastLine='';
+const hearts=l=>'♥'.repeat(Math.floor(l/20))+'♡'.repeat(5-Math.floor(l/20));
+function helperLine(){const D=dogLv(P.k);const a=D.love>=80?['だいすき！','まかせて！','いっしょだと楽しい！']:D.love>=40?['まかせて！','がんばる！']:['まかせて！'];return a[Math.floor(performance.now()/1500)%a.length];}
+function afterGameLove(){ // ゲームが終わるたびに、なつき度が上がる
+  if(P.none||!save.owned.includes(P.k))return;const D=dogLv(P.k);
+  D.games++;D.love=Math.min(100,D.love+4);D.pets=3;
+}
+function petSay(kind){
+  if(P.none||!save.partner)return '';
+  const D=dogLv(save.partner),n=D.name;
+  const L={clear:['やったね！ いっしょにクリアだワン！','つぎもいっしょに行こうね！'],win:['かったワン！ さすが！','ふたりでいちばんだワン！'],
+    out:['おじいちゃん こわかったね…','つぎは もっとがんばるワン！','ドンマイ！ そばにいるよ'],lose:['くやしいワン… つぎは勝とう！'],round:['まだまだ いけるワン！']}[kind]||['おつかれさま！'];
+  let line=L[Math.floor(Math.random()*L.length)];
+  if(D.love>=100)line+=' だいすき！';
+  return `${n}「${line}」　${hearts(D.love)}`;
+}
+function growBtn(){const b=$('growB');if(!b)return;const ok=save.partner&&save.owned.includes(save.partner);b.classList.toggle('hide',!ok);b.textContent=`🐶 相棒を育てる（💩${save.up||0}）`;}
+function openTrain(k){trainK=k||save.partner;if(!trainK)return;renderTrain();$('train').classList.remove('hide');}
+function renderTrain(){
+  const k=trainK,D=dogLv(k),b=BREEDS[k];
+  $('trT').textContent=`${D.name}を育てる　Lv${D.lv}`;$('upT').textContent=save.up||0;
+  if(document.activeElement!==$('nameI'))$('nameI').value=D.name;$('petN').textContent=D.pets;
+  $('loveT').textContent='なつき度 '+hearts(D.love)+(D.love>=100?'　だいすき！':'');
+  const days=Math.floor((Date.now()-D.since)/864e5)+1;
+  $('memT').textContent=`${b.name}・出会って${days}日目・いっしょに遊んだ ${D.games}回・${D.name}が拾ったうんち ${D.together}こ`;
+  const sp=save.partner;save.partner=k;drawDogTo($('trPv'),k,2);save.partner=sp;
+  const L=$('trL');L.innerHTML='';
+  for(const t of TRAIN){
+    const lv=D[t.k],row=document.createElement('div');row.className='shop item';
+    row.innerHTML=`<span class="ic">${t.ic}</span><div><b>${t.name} ${'★'.repeat(lv)}${'☆'.repeat(TMAX-lv)}</b><small>1つごとに ${t.d}</small></div>`;
+    const btn=document.createElement('button');
+    if(lv>=TMAX){btn.textContent='MAX';btn.disabled=true;}
+    else{const c=tCost(lv);btn.textContent=`💩${c}`;btn.disabled=(save.up||0)<c;
+      btn.onclick=()=>{if((save.up||0)<c)return;save.up-=c;D[t.k]++;D.love=Math.min(100,D.love+3);persist();fanfare(660);renderTrain();growBtn();petPop('がんばるワン！');};}
+    row.appendChild(btn);L.appendChild(row);
+  }
+}
+function petPop(txt){const c=$('trPv'),r=c.getBoundingClientRect(),cr=$('train').getBoundingClientRect();
+  for(let i=0;i<5;i++){const h=document.createElement('span');h.className='heart';h.textContent=i?'♥':txt;h.style.left=(r.left-cr.left+r.width/2+(i?(Math.random()-.5)*90:0))+'px';h.style.top=(r.top-cr.top+20)+'px';h.style.animationDelay=(i*.08)+'s';$('train').appendChild(h);setTimeout(()=>h.remove(),1300);}}
+$('trPv').onclick=()=>{const D=dogLv(trainK);
+  if(D.pets<=0){petPop('ゲームのあとで またなでてね');return;}
+  D.pets--;D.love=Math.min(100,D.love+2);persist();beep(880,.08);setTimeout(()=>beep(1175,.1),90);
+  petPop(['くぅ〜ん♪','しあわせ…','もっと〜！','ワン♪'][Math.floor(Math.random()*4)]);
+  const c=$('trPv');c.classList.remove('wag');void c.offsetWidth;c.classList.add('wag');renderTrain();};
+$('nameB').onclick=()=>{const v=$('nameI').value.trim().slice(0,8);if(!v)return;dogLv(trainK).name=v;persist();beep(990,.1);renderTrain();toast(`「${v}」になったよ！`);};
+$('trBack').onclick=()=>{$('train').classList.add('hide');if(!$('tShop').classList.contains('hide'))renderShop();};
+$('growB').onclick=()=>openTrain();
 let shopTab='dog';
 function renderShop(){
   coinHud();const L=$('shopL');L.innerHTML='';
@@ -754,7 +826,7 @@ function renderDogs(L){
     const b=BREEDS[it.k],own=save.owned.includes(it.k),row=document.createElement('div');row.className='shop';
     const c=document.createElement('canvas');drawDogTo(c,it.k);row.appendChild(c);
     const d=document.createElement('div');
-    if(own){const D=dogLv(it.k);d.innerHTML=`<b>${b.name} <span class="lv">Lv${D.lv}</span></b><small>スキル「${it.sk}」${it.sd}</small><div class="xp"><i style="width:${D.lv>=10?100:D.exp/expNeed(D.lv)*100}%"></i></div>`;}
+    if(own){const D=dogLv(it.k);d.innerHTML=`<b>${D.name===b.name?b.name:D.name+'（'+b.name+'）'} <span class="lv">Lv${D.lv}</span> <span class="pet">${hearts(D.love)}</span></b><small>スキル「${it.sk}」${it.sd}</small><small>${TRAIN.map(t=>t.ic+D[t.k]).join('　')}</small>`;}
     else d.innerHTML=`<b>${b.name}</b><small>スキル「${it.sk}」${it.sd}</small>`;
     row.appendChild(d);
     const bx=document.createElement('div');bx.className='bcol';
@@ -764,11 +836,10 @@ function renderDogs(L){
     else if(save.partner===it.k){btn.textContent='相棒♥';btn.className='on';btn.onclick=()=>{save.partner=null;persist();renderShop();};}
     else{btn.textContent='相棒にする';btn.className='sec';btn.onclick=()=>{save.partner=it.k;persist();renderShop();};}
     bx.appendChild(btn);
-    if(own&&dogLv(it.k).lv<10){const t=document.createElement('button');t.className='sec';t.textContent='🦴おやつ 🪙15';t.disabled=save.coins<15;
-      t.onclick=()=>{if(save.coins<15)return;save.coins-=15;const sp=save.partner;save.partner=it.k;P=partnerStats();addExp(6);save.partner=sp;persist();beep(990,.1);renderShop();};bx.appendChild(t);}
+    if(own){const t=document.createElement('button');t.className='sec';t.textContent='🐶 育てる';t.onclick=()=>openTrain(it.k);bx.appendChild(t);}
     row.appendChild(bx);L.appendChild(row);
   }
-  const n=document.createElement('p');n.className='note';n.textContent='相棒がうんちを拾うと経験値が入ります。Lvが上がると拾いに行く間隔が短くなり、Lv5からは対戦で4こごとにおじゃまうんちを送れます。';L.appendChild(n);
+  const n=document.createElement('p');n.className='note';n.textContent='拾ったうんちは「うんちポイント」になります（相棒が拾うと2倍、金のうんちは5倍）。ゲームのあとで、うんちポイントを使って相棒を育てよう。Lv5からは対戦で4こごとにおじゃまうんちを送れます。';L.appendChild(n);
 }
 function renderWear(L){
   if(!save.partner){const p=document.createElement('p');p.className='say';p.textContent='まず「いぬ」で相棒をえらんでね';L.appendChild(p);}
@@ -968,7 +1039,7 @@ function drawDog(d){
   ctx.restore();
   const top=d.y-(40*b.s+10);
   if(d.preview)return;
-  if(d.bark>0)bubble(d.x+d.dir*10,top,d.helper?'まかせて！':'わん！',13);
+  if(d.bark>0)bubble(d.x+d.dir*10,top,d.helper?helperLine():'わん！',13);
   else if(squat)bubble(d.x,top,'ふんっ',12);
 }
 function drawGrandpa(g){
@@ -1103,7 +1174,7 @@ window.addEventListener('resize',resize);
 resize();
 reset();
 newDog(); // タイトル画面の背景で犬を1匹歩かせる
-coinHud();
+coinHud();growBtn();
 function demo(){if(state==='title'){for(const d of dogs){d.poopIn=99;updDog(d,1/60);}setTimeout(demo,16);}}demo();
 const hsh=location.hash.slice(1);
 if(hsh&&typeof Peer!=='undefined')join(hsh);
